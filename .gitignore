@@ -1,0 +1,52 @@
+# ---- Secrets ----
+.env
+api_wandb.txt
+*.key
+
+# ---- Data (không commit dữ liệu) ----
+data/*
+!data/.gitkeep
+
+# ---- Model weights / checkpoints ----
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+checkpoints/
+
+# ---- Logs ----
+wandb/
+logs/
+runs/
+lightning_logs/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+
+# ---- LaTeX (file phụ) ----
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# ---- OS / IDE ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

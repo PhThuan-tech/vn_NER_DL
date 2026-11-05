@@ -1,0 +1,12 @@
+torch>=2.1
+transformers>=4.40
+datasets>=2.18
+seqeval>=1.2.2
+pytorch-crf>=0.7.2
+wandb>=0.17
+pyyaml>=6.0
+numpy>=1.26
+pandas>=2.1
+tqdm>=4.66
+scikit-learn>=1.4
+python-dotenv>=1.0
