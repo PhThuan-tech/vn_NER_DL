@@ -1,0 +1,37 @@
+{
+  "entity_types": [
+    "AGE",
+    "DATE",
+    "GENDER",
+    "JOB",
+    "LOCATION",
+    "NAME",
+    "ORGANIZATION",
+    "PATIENT_ID",
+    "SYMPTOM_AND_DISEASE",
+    "TRANSPORTATION"
+  ],
+  "labels": [
+    "O",
+    "B-AGE",
+    "I-AGE",
+    "B-DATE",
+    "I-DATE",
+    "B-GENDER",
+    "I-GENDER",
+    "B-JOB",
+    "I-JOB",
+    "B-LOCATION",
+    "I-LOCATION",
+    "B-NAME",
+    "I-NAME",
+    "B-ORGANIZATION",
+    "I-ORGANIZATION",
+    "B-PATIENT_ID",
+    "I-PATIENT_ID",
+    "B-SYMPTOM_AND_DISEASE",
+    "I-SYMPTOM_AND_DISEASE",
+    "B-TRANSPORTATION",
+    "I-TRANSPORTATION"
+  ]
+}

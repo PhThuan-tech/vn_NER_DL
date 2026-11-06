@@ -28,6 +28,13 @@ python -m pip install -r requirements.txt
 > Nên dùng `python -m pip` (thay vì `pip`) để thư viện được cài đúng vào môi trường đang bật.
 > Gói `torch`/`transformers` khá nặng (vài GB). Chỉ để thử W&B thì cài tạm: `python -m pip install wandb python-dotenv`.
 
+**Máy có GPU NVIDIA (kiểm tra bằng `nvidia-smi`):** bản `torch` mặc định trên Windows chỉ chạy CPU. Cài bản CUDA **trước** khi chạy lệnh cài `requirements.txt` (chọn đúng lệnh tại <https://pytorch.org/get-started/locally/>), ví dụ:
+
+```bash
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu128
+python -c "import torch; print(torch.cuda.is_available())"   # phải in True
+```
+
 ## Tải dữ liệu
 
 Từ thư mục gốc của repo, chạy (không cần bash/WSL):
@@ -55,6 +62,44 @@ python scripts/wandb_smoke_test.py
 - Khi chạy smoke test thành công, dòng đầu sẽ có dạng `Currently logged in as: <tài khoản> (vn_ner_dl) to https://api.forge.coreweave.com`. Nếu entity không phải `vn_ner_dl` hoặc báo lỗi quyền, kiểm tra lại key và lời mời vào team.
 - Đặt tên run/tag theo hướng làm (`bilstm-crf-...`, `phobert-...`, `llm-fewshot-...`) để dễ lọc trên dashboard.
 
+## Khám phá dữ liệu (EDA)
+
+Notebook [notebooks/EDA_phoner_covid19.ipynb](notebooks/EDA_phoner_covid19.ipynb) thống kê bộ dữ liệu (độ dài câu, phân bố loại thực thể, OOV, chất lượng dữ liệu...) và in ra `label2id`, gợi ý `max_len`.
+
+- Cần tải dữ liệu trước (`python scripts/download_data.py`) và cài `requirements.txt` (có `pandas`, `matplotlib`, `ipykernel`).
+- Mở bằng VSCode, chọn kernel là `.venv`, rồi **Run All**. Đổi `LEVEL = "word" | "syllable"` ở ô cấu hình để phân tích mức token khác.
+- Notebook được commit **không kèm output** để diff gọn; hình lưu ra `reports/figures/` khi đặt `SAVE_FIG = True`.
+
+## Code dùng chung (`src/common/`)
+
+Cả ba hướng làm dùng chung phần đọc dữ liệu, danh sách nhãn và metric, **không tự viết lại trong thư mục riêng** để kết quả so sánh được với nhau. Luôn chạy code từ **thư mục gốc của repo** và chạy file trong `src/` bằng `python -m` (ví dụ `python -m src.pretrained.train`), vì chạy bằng đường dẫn file sẽ báo `No module named 'src'`.
+
+```python
+from src.common.data import load_dataset, load_labels, bio_spans, tags_to_ids, ids_to_tags
+from src.common.metrics import compute_f1, format_report, flatten_metrics
+
+data = load_dataset("word")                      # {"train": [...], "dev": [...], "test": [...]}
+tokens, tags = data["train"][0]                  # một câu = (danh sách token, danh sách nhãn BIO)
+label_list, label2id, id2label = load_labels()   # 21 nhãn, đọc từ configs/labels.json
+
+result = compute_f1(y_true, y_pred)              # F1 mức thực thể (micro, macro, theo từng loại)
+print(format_report(result))
+wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log lên W&B
+```
+
+- [src/common/data.py](src/common/data.py): đọc `.conll`, tách thực thể từ nhãn BIO, đọc/ghi danh sách nhãn.
+- [src/common/metrics.py](src/common/metrics.py): precision/recall/F1 mức thực thể (khớp cả loại lẫn ranh giới), đã đối chiếu với `seqeval`.
+- [configs/labels.json](configs/labels.json): thứ tự nhãn cố định, **không sửa tay** (đổi thứ tự sẽ làm lệch id của mọi checkpoint). Chỉ sinh lại bằng `python scripts/make_labels.py` khi đổi bộ dữ liệu.
+- Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
+
+## Kiểm thử
+
+```bash
+python -m pytest -q
+```
+
+Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua nếu bạn chưa tải dữ liệu.
+
 ## Huấn luyện
 
 Đang cập nhật.
@@ -67,19 +112,22 @@ python scripts/wandb_smoke_test.py
 
 ```
 .
-├── configs/        # cấu hình (yaml) cho từng thí nghiệm
+├── configs/        # cấu hình thí nghiệm; labels.json = danh sách nhãn dùng chung
 ├── data/           # dữ liệu (không commit)
-├── scripts/        # tải dữ liệu (.py / .sh), smoke test W&B
+├── docs/           # tài liệu nhóm (CONTRIBUTING.md)
+├── scripts/        # tải dữ liệu (.py / .sh), sinh labels.json, smoke test W&B
 ├── src/
 │   ├── bilstm_crf/ # BiLSTM-CRF
 │   ├── pretrained/ # PhoBERT / XLM-R
 │   ├── llm/        # few-shot LLM
-│   └── common/     # đọc dữ liệu BIO, metric F1
-├── notebooks/
+│   └── common/     # code dùng chung: đọc dữ liệu BIO (data.py), metric F1 (metrics.py)
+├── tests/          # test cho src/common (pytest)
+├── notebooks/      # EDA và các notebook thử nghiệm
 ├── reports/        # proposal, milestone, báo cáo cuối
+├── conftest.py     # để pytest import được `src` (không xoá)
 └── logs/           # log cục bộ (gitignore)
 ```
 
 ## Quy ước làm việc nhóm
 
-Xem [CONTRIBUTING.md](CONTRIBUTING.md). Tóm tắt: mỗi người một branch riêng, commit nhỏ và thường xuyên, merge vào `main` qua Pull Request. Không commit dữ liệu, trọng số mô hình hay API key.
+Xem [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Tóm tắt: mỗi người một branch riêng, commit nhỏ và thường xuyên, merge vào `main` qua Pull Request. Không commit dữ liệu, trọng số mô hình hay API key.

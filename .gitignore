@@ -29,10 +29,12 @@ __pycache__/
 venv/
 env/
 .pytest_cache/
+.pytest_tmp/
 .mypy_cache/
 
 # ---- Jupyter ----
 .ipynb_checkpoints/
+papers/
 
 # ---- LaTeX (file phụ) ----
 *.aux
