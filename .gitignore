@@ -35,6 +35,7 @@ env/
 # ---- Jupyter ----
 .ipynb_checkpoints/
 papers/
+reports/
 
 # ---- LaTeX (file phụ) ----
 *.aux
