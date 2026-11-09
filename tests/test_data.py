@@ -11,6 +11,8 @@ from src.common.data import (
     ids_to_tags,
     load_dataset,
     load_labels,
+    load_split,
+    load_test_subset,
     read_conll,
     save_labels,
     tags_to_ids,
@@ -103,3 +105,24 @@ def test_real_data_sizes_and_labels_cover_all_tags():
             for tokens, tags in data[split]:
                 assert len(tokens) == len(tags)
                 assert set(tags) <= set(label_list)   # mọi nhãn trong dữ liệu đều có trong labels.json
+
+
+def test_test_subset_file_is_valid():
+    import json
+    from src.common.data import TEST_SUBSET_PATH
+    payload = json.loads(TEST_SUBSET_PATH.read_text(encoding="utf-8"))
+    idx = payload["indices"]
+    assert payload["n"] == len(idx) == 500
+    assert len(set(idx)) == 500                         # không trùng
+    assert idx == sorted(idx)
+    assert 0 <= min(idx) and max(idx) < payload["n_test_total"] == 3000
+
+
+@needs_data
+def test_test_subset_is_same_sentences_for_word_and_syllable():
+    word, syl = load_split("test", "word"), load_split("test", "syllable")
+    sub_w, sub_s = load_test_subset(word), load_test_subset(syl)
+    assert len(sub_w) == len(sub_s) == 500
+    # Hai mức token cùng câu: số thực thể (B-) giống nhau trên từng câu của tập con.
+    for (_, wt), (_, st) in zip(sub_w, sub_s):
+        assert sum(t.startswith("B-") for t in wt) == sum(t.startswith("B-") for t in st)

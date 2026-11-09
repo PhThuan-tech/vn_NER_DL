@@ -29,6 +29,7 @@ Sentence = tuple[list[str], list[str]]
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 LABELS_PATH = ROOT_DIR / "configs" / "labels.json"
+TEST_SUBSET_PATH = ROOT_DIR / "configs" / "test_subset_500.json"
 
 SPLITS = ("train", "dev", "test")
 LEVELS = ("word", "syllable")
@@ -86,6 +87,19 @@ def load_split(split: str, level: str = "word", data_dir: str | Path = DATA_DIR)
 def load_dataset(level: str = "word", data_dir: str | Path = DATA_DIR) -> dict[str, list[Sentence]]:
     """Đọc cả ba tập, trả về {"train": [...], "dev": [...], "test": [...]}."""
     return {split: load_split(split, level, data_dir) for split in SPLITS}
+
+
+def load_test_subset(sentences: list[Sentence], path: str | Path = TEST_SUBSET_PATH) -> list[Sentence]:
+    """Lấy 500 câu test CỐ ĐỊNH (dùng để so sánh LLM few-shot với các mô hình fine-tune).
+
+    `sentences` là toàn bộ tập test (ví dụ load_split("test", level)); hàm trả về đúng các câu có
+    chỉ số ghi trong configs/test_subset_500.json. Danh sách chỉ số dùng chung cho cả mức word và
+    syllable vì hai phiên bản có cùng số câu và cùng thứ tự câu. Sinh lại file bằng
+    `python scripts/make_test_subset.py` (bình thường không cần).
+    """
+    with open(path, encoding="utf-8") as f:
+        indices: list[int] = json.load(f)["indices"]
+    return [sentences[i] for i in indices]
 
 
 # ======================================================================================

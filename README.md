@@ -90,7 +90,10 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [src/common/data.py](src/common/data.py): đọc `.conll`, tách thực thể từ nhãn BIO, đọc/ghi danh sách nhãn.
 - [src/common/metrics.py](src/common/metrics.py): precision/recall/F1 mức thực thể (khớp cả loại lẫn ranh giới), đã đối chiếu với `seqeval`.
 - [configs/labels.json](configs/labels.json): thứ tự nhãn cố định, **không sửa tay** (đổi thứ tự sẽ làm lệch id của mọi checkpoint). Chỉ sinh lại bằng `python scripts/make_labels.py` khi đổi bộ dữ liệu.
+- [src/common/alignment.py](src/common/alignment.py): `word_to_syllable_tags(...)` đổi nhãn mức từ sang mức âm tiết để so sánh hai mức token trên cùng đơn vị (trần điểm ~0,999).
+- [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
+- Kế hoạch và phân công tuần 2: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md).
 
 ## Kiểm thử
 
@@ -114,7 +117,7 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 .
 ├── configs/        # cấu hình thí nghiệm; labels.json = danh sách nhãn dùng chung
 ├── data/           # dữ liệu (không commit)
-├── docs/           # tài liệu nhóm (CONTRIBUTING.md)
+├── docs/           # tài liệu nhóm (CONTRIBUTING.md, PLAN_TUAN_2.md)
 ├── scripts/        # tải dữ liệu (.py / .sh), sinh labels.json, smoke test W&B
 ├── src/
 │   ├── bilstm_crf/ # BiLSTM-CRF
