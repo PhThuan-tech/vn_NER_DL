@@ -12,8 +12,9 @@ Bài tập lớn môn Deep Learning – Đề tài 7. Bài toán gán nhãn chu�
 
 | Họ tên | MSSV | Phụ trách |
 |--------|------|-----------|
-| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF / LLM few -shot |
+| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF |
 | Vũ Đức Phong | 24022425 | PhoBERT / XLM-R |
+| `<Họ tên Nam>` | `<MSSV>` | LLM few-shot, phân tích lỗi |
 
 ## Cài đặt môi trường
 
@@ -91,6 +92,7 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [src/common/metrics.py](src/common/metrics.py): precision/recall/F1 mức thực thể (khớp cả loại lẫn ranh giới), đã đối chiếu với `seqeval`.
 - [configs/labels.json](configs/labels.json): thứ tự nhãn cố định, **không sửa tay** (đổi thứ tự sẽ làm lệch id của mọi checkpoint). Chỉ sinh lại bằng `python scripts/make_labels.py` khi đổi bộ dữ liệu.
 - [src/common/alignment.py](src/common/alignment.py): `word_to_syllable_tags(...)` đổi nhãn mức từ sang mức âm tiết để so sánh hai mức token trên cùng đơn vị (trần điểm ~0,999).
+- [src/common/predictions.py](src/common/predictions.py): `save_predictions(...)` / `load_predictions(...)` lưu dự đoán của mọi mô hình theo một định dạng chung (`results/predictions/`, đã gitignore) để phân tích lỗi dùng chung được.
 - [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
 - Kế hoạch và phân công tuần 2: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md).
@@ -126,7 +128,7 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 │   └── common/     # code dùng chung: đọc dữ liệu BIO (data.py), metric F1 (metrics.py)
 ├── tests/          # test cho src/common (pytest)
 ├── notebooks/      # EDA và các notebook thử nghiệm
-├── reports/        # proposal, milestone, báo cáo cuối
+├── reports/        # báo cáo cuối
 ├── conftest.py     # để pytest import được `src` (không xoá)
 └── logs/           # log cục bộ (gitignore)
 ```

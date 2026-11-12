@@ -15,6 +15,9 @@ data/*
 *.safetensors
 checkpoints/
 
+# ---- Kết quả chạy (file dự đoán, nhiều và lớn; chia sẻ qua W&B Artifact hoặc gửi trực tiếp) ----
+results/
+
 # ---- Logs ----
 wandb/
 logs/
