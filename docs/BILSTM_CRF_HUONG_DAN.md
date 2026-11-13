@@ -80,7 +80,7 @@ Mỗi epoch: train toàn bộ train set (Adam, cắt gradient) → chấm **val*
 - **Chọn checkpoint theo val micro-F1.** Test **không** dùng để chọn gì; chỉ chấm một lần ở cuối bằng `--eval-test`.
 - `model.train()` bật dropout, `model.eval()` tắt (dự đoán phải tắt, nếu quên kết quả dao động).
 - Seed cố định (`--seed`) cho khởi tạo trọng số, dropout, xáo batch, thay `<UNK>`.
-- Kết quả được lưu: checkpoint `checkpoints/<run>.pt`, dự đoán `results/predictions/<run>_val.jsonl` (dùng chung cho Nam phân tích lỗi). Cả hai thư mục bị gitignore.
+- Kết quả được lưu: checkpoint `checkpoints/<run>.pt`, dự đoán `results/predictions/<run>_val.jsonl` (dùng chung để phân tích lỗi). Cả hai thư mục bị gitignore.
 
 ## Giai đoạn 5: chạy baseline và kiểm tra
 

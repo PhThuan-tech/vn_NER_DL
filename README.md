@@ -12,9 +12,8 @@ Bài tập lớn môn Deep Learning – Đề tài 7. Bài toán gán nhãn chu�
 
 | Họ tên | MSSV | Phụ trách |
 |--------|------|-----------|
-| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF |
+| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF, LLM few-shot, phân tích lỗi |
 | Vũ Đức Phong | 24022425 | PhoBERT / XLM-R |
-| `<Họ tên Nam>` | `<MSSV>` | LLM few-shot, phân tích lỗi |
 
 ## Cài đặt môi trường
 
