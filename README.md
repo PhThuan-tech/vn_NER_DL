@@ -12,9 +12,8 @@ Bài tập lớn môn Deep Learning – Đề tài 7. Bài toán gán nhãn chu�
 
 | Họ tên | MSSV | Phụ trách |
 |--------|------|-----------|
-| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF |
+| Phạm Văn Vương Thuận | 24022461 | BiLSTM-CRF, LLM few-shot, phân tích lỗi |
 | Vũ Đức Phong | 24022425 | PhoBERT / XLM-R |
-| `<Họ tên Nam>` | `<MSSV>` | LLM few-shot, phân tích lỗi |
 
 ## Cài đặt môi trường
 
@@ -107,11 +106,19 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 
 ## Huấn luyện
 
-Đang cập nhật.
+**BiLSTM-CRF** (chạy từ thư mục gốc repo; hướng dẫn đọc code ở [docs/BILSTM_CRF_HUONG_DAN.md](docs/BILSTM_CRF_HUONG_DAN.md)):
+
+```bash
+python -m src.bilstm_crf.train --level word --seed 42            # baseline mức từ, không log W&B
+python -m src.bilstm_crf.train --level word --seed 42 --wandb    # có log lên W&B
+python -m src.bilstm_crf.train --overfit 32 --epochs 40 --dropout 0 --lr 0.01   # kiểm tra nhanh: học thuộc 32 câu
+```
+
+Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore). PhoBERT/XLM-R và LLM: đang cập nhật.
 
 ## Đánh giá
 
-Đang cập nhật.
+F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng loại). Chọn checkpoint theo val micro-F1; chỉ chấm test một lần ở cuối (`--eval-test`). Phần còn lại đang cập nhật.
 
 ## Cấu trúc thư mục
 

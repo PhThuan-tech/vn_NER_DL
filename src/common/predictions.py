@@ -1,6 +1,6 @@
 """Lưu / đọc dự đoán của mô hình theo MỘT định dạng chung cho cả nhóm.
 
-Vì sao cần: Nam phân tích lỗi (sai biên, nhầm loại...) cho cả BiLSTM-CRF, PhoBERT/XLM-R và LLM.
+Vì sao cần: phân tích lỗi (sai biên, nhầm loại...) cho cả BiLSTM-CRF, PhoBERT/XLM-R và LLM.
 Nếu mỗi người lưu một kiểu thì phải đọc code của nhau; còn nếu ai cũng gọi `save_predictions(...)`
 thì một script phân tích chạy được cho mọi mô hình.
 
