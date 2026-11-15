@@ -112,7 +112,13 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 python -m src.bilstm_crf.train --level word --seed 42            # baseline mức từ, không log W&B
 python -m src.bilstm_crf.train --level word --seed 42 --wandb    # có log lên W&B
 python -m src.bilstm_crf.train --overfit 32 --epochs 40 --dropout 0 --lr 0.01   # kiểm tra nhanh: học thuộc 32 câu
+python -m src.bilstm_crf.train --no-char                          # ablation: bỏ nhánh ký tự (cũng có --no-crf)
+python -m src.bilstm_crf.train --pretrained-emb data/embeddings/word2vec_vi_words_100dims.zip   # khởi tạo bằng PhoW2V
 ```
+
+Chạy cả lưới thí nghiệm (nhiều cấu hình, nhiều seed) bằng `scripts/run_bilstm_grid.ps1` (thêm `-DryRun` để chỉ in lệnh, xem hướng dẫn ở đầu file). Chấm test một lần từ checkpoint đã lưu: `python -m src.bilstm_crf.evaluate --run <tên_run> --split test`.
+
+Mỗi lần chạy mức từ mất khoảng 4-5 phút trên GPU. Tải PhoW2V (vào `data/embeddings/`, không cần giải nén; cần Git Bash): `bash scripts/download_phow2v.sh` (hoặc thêm `word` / `syllable` để tải một bản). Chi tiết cách ghép từ điển: [src/bilstm_crf/embeddings.py](src/bilstm_crf/embeddings.py).
 
 Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore). PhoBERT/XLM-R và LLM: đang cập nhật.
 
