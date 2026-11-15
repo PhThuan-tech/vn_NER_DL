@@ -41,16 +41,12 @@ class CRF(nn.Module):
     # ------------------------------------------------------------------ điểm của chuỗi nhãn ĐÚNG
     def _score_gold(self, emissions: torch.Tensor, tags: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         """s(x, y_đúng) cho từng câu trong batch -> (B,)."""
-        B, T, _ = emissions.shape
         mask_f = mask.to(emissions.dtype)
 
-        # Từ đầu tiên: điểm bắt đầu + emission của nhãn đúng.
-        score = self.start_transitions[tags[:, 0]] + emissions[:, 0].gather(1, tags[:, :1]).squeeze(1)
-
-        for t in range(1, T):
-            trans = self.transitions[tags[:, t - 1], tags[:, t]]                      # A[y_{t-1}, y_t]
-            emit = emissions[:, t].gather(1, tags[:, t:t + 1]).squeeze(1)             # P[t, y_t]
-            score = score + (trans + emit) * mask_f[:, t]                              # ô đệm: cộng 0
+        # Không cần vòng lặp theo từ: tính điểm mọi vị trí cùng lúc rồi nhân mask (ô đệm cộng 0) và cộng dồn.
+        emit = emissions.gather(2, tags.unsqueeze(2)).squeeze(2)                      # (B,T): P[t, y_t]
+        trans = self.transitions[tags[:, :-1], tags[:, 1:]]                           # (B,T-1): A[y_{t-1}, y_t]
+        score = self.start_transitions[tags[:, 0]] + (emit * mask_f).sum(dim=1) + (trans * mask_f[:, 1:]).sum(dim=1)
 
         # Điểm kết thúc theo nhãn của TỪ CUỐI THẬT (không phải ô đệm cuối).
         last_idx = mask.long().sum(dim=1) - 1

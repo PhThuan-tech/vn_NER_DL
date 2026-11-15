@@ -104,6 +104,15 @@ python -m src.bilstm_crf.train --level word --seed 42 --wandb
 
 **Chạy mức âm tiết:** thêm `--level syllable`. **Chạy test (chỉ ở cuối, sau khi đã chốt siêu tham số):** thêm `--eval-test`.
 
+## Giai đoạn 6 (tuần 3): chạy nhanh, ablation, PhoW2V, chấm test đúng cách
+
+- **Chạy nhanh hơn ~4,6 lần** (`dataset.py`, `crf.py`): xếp các câu cùng độ dài vào một batch nên ít phải đệm; tạo batch bằng numpy; CRF tính điểm chuỗi đúng không còn vòng lặp theo từ. Kết quả huấn luyện không đổi về chất lượng (kiểm tra bằng test và chạy thật).
+- **Chuẩn hoá Unicode NFC** (`vocab.to_nfc`): vài token trong dữ liệu có dấu tách rời nên bị coi là từ khác; NFC gộp lại.
+- **Ablation** (bỏ từng thành phần để đo nó đóng góp bao nhiêu): `--no-char` bỏ nhánh ký tự, `--no-crf` bỏ CRF (mỗi từ chọn nhãn riêng, có thể ra chuỗi vô lý như `O` rồi `I-X`).
+- **PhoW2V** (`embeddings.py`): `--pretrained-emb <file zip>` chép vector Word2Vec huấn luyện sẵn vào bảng embedding từ (vẫn được huấn luyện tiếp). Từ không có trong PhoW2V giữ khởi tạo ngẫu nhiên.
+- **Chấm test đúng cách** (`checkpoint.py`, `evaluate.py`): chọn cấu hình theo val, rồi chấm test MỘT lần từ checkpoint tốt nhất đã lưu; lệnh từ chối chấm test lần hai.
+- **Chạy cả lưới** (`scripts/run_bilstm_grid.ps1`): chạy lần lượt nhiều cấu hình x nhiều seed, thêm `-DryRun` để chỉ in lệnh.
+
 ## Siêu tham số và cách đổi
 
 | Tham số | Mặc định | Ý nghĩa / khi nào đổi |

@@ -1,5 +1,7 @@
 # Kế hoạch tuần 2-6 (nhóm 2 người: Thuận và Phong)
 
+> **Lịch tăng tốc đến hạn 06/12 (thay cho lịch tuần 3-6 ở mục 7 bên dưới), mốc bàn giao, đầu ra báo cáo: [PLAN_TUAN_3_4_5.md](PLAN_TUAN_3_4_5.md); danh sách việc có ô tích: [CHECKLIST.md](CHECKLIST.md).** Tài liệu này giữ quy ước chung (mục 3) và mô tả phần việc từng hướng (mục 4-6).
+
 Tài liệu phân công cho **Thuận** (`feat/bilstm-crf` và `feat/llm`) và **Phong** (`feat/pretrained`). Nhóm chỉ nộp **báo cáo cuối**, không có proposal hay báo cáo tiến độ; các mốc dưới đây là mốc nội bộ để tự theo dõi.
 Mốc thời gian tính từ commit đầu tiên ngày 05/11/2026 (**tuần 2 ≈ 12-18/11**); hạn nộp báo cáo cuối xem mục 8.
 Đề tài vốn thiết kế cho ba người (ba hướng); nhóm hai người nên **Thuận phụ trách hai hướng** (BiLSTM-CRF và LLM few-shot), Phong phụ trách hướng còn lại.
@@ -12,7 +14,13 @@ Mốc thời gian tính từ commit đầu tiên ngày 05/11/2026 (**tuần 2 �
 | EDA (`notebooks/EDA_phoner_covid19.ipynb`) | Xong; kết luận ở ô ghi chú cuối notebook |
 | Đổi nhãn word <-> syllable (`src/common/alignment.py`), 500 câu test cố định (`configs/test_subset_500.json`), định dạng file dự đoán (`src/common/predictions.py`) | Xong, có test |
 | BiLSTM-CRF (`src/bilstm_crf/`, hướng dẫn ở `docs/BILSTM_CRF_HUONG_DAN.md`) | **Xong tuần 2**, đã push lên `origin/feat/bilstm-crf` (chưa merge vào `main`); 47 test đạt |
-| Baseline BiLSTM-CRF mức từ, seed 42 (cấu hình mặc định) | Val micro-F1 **0,9382** (epoch 24), 48,8 giây/epoch; run W&B `bilstm-crf-word-seed42` |
+| Baseline BiLSTM-CRF mức từ, seed 42 (cấu hình mặc định) | Val micro-F1 **0,9382** (epoch 24), 48,8 giây/epoch (trước khi tăng tốc); run W&B `bilstm-crf-word-seed42` |
+| Tăng tốc huấn luyện (batch theo độ dài, collate numpy, CRF vector hoá) | Xong: **~10,5 giây/epoch** (nhanh ~4,6 lần), val micro-F1 0,9376 (seed 42), tương đương baseline |
+| Cờ ablation `--no-char`, `--no-crf`; nạp PhoW2V `--pretrained-emb` | Xong; PhoW2V ở `data/embeddings/`. Chạy thử 1 seed (trước khi sửa NFC): word + PhoW2V val micro-F1 0,9382, syllable + PhoW2V 0,9339; chưa đủ seed để kết luận |
+| Chuẩn hoá Unicode NFC (`vocab.to_nfc`) | Xong: 0,2-0,6% token trong dữ liệu bị lưu dạng dấu tách rời (NFD). Sau khi sửa, độ phủ PhoW2V trên từ điển train: word 96,6% loại từ / 98,1% token, syllable 96,4% / 98,6%. **Các số chạy thử ở trên là trước khi sửa, cần chạy lại** |
+| Chấm checkpoint không train lại (`src/bilstm_crf/evaluate.py`) và script chạy lưới (`scripts/run_bilstm_grid.ps1`) | Xong, có test; 64 test đạt |
+| **Giai đoạn 1 của lưới (13/11): 4 cấu hình x 3 seed, val micro-F1 trung bình ± độ lệch chuẩn** | word 0,9389 ± 0,0009; syllable 0,9390 ± 0,0006; word + PhoW2V 0,9354 ± 0,0014; syllable + PhoW2V 0,9354 ± 0,0006. **PhoW2V không giúp, còn kém khoảng 0,0035 ở cả hai mức** (mọi seed có PhoW2V đều thấp hơn mọi seed không có); word ≈ syllable. Ghi chú: 5 trong 6 run không PhoW2V chạm trần 30 epoch (2 run epoch tốt nhất chính là 30) nên chưa hội tụ hẳn; đã nâng trần lên 50, chạy lại ở giai đoạn 2 |
+| Log thêm cho biểu đồ (val loss, train F1, `epochs_run`, `stopped_by`, trục x là epoch), trần mặc định `--epochs 50` | Xong, chỉ là phép đo, không đổi kết quả huấn luyện (đối chiếu epoch 1 trước/sau giống hệt) |
 | PhoBERT / XLM-R (`src/pretrained/`) | Chưa thấy trên GitHub (chưa có nhánh `feat/pretrained`) |
 | LLM few-shot (`src/llm/`) | Chưa bắt đầu |
 
@@ -48,12 +56,18 @@ Mốc thời gian tính từ commit đầu tiên ngày 05/11/2026 (**tuần 2 �
 **Tuần 2 (đã xong):** từ điển và Dataset/collate, CRF tự cài đặt có test đối chiếu `torchcrf`, mô hình char-BiLSTM + BiLSTM + CRF, vòng huấn luyện có early stopping và log W&B, lưu dự đoán, kiểm tra học thuộc một batch nhỏ. Kết quả: xem mục 1.
 
 **Tuần 3-4 (còn lại):**
-1. Chạy mức `syllable` (`--level syllable --wandb`, khoảng 30 phút).
-2. Tăng tốc bằng cách xếp batch theo độ dài câu (khoảng 20-25 lần chạy phía sau, nên có lợi nếu làm sớm).
-3. Khởi tạo embedding từ bằng PhoW2V (bản 100 chiều khớp `word_dim=100`); kiểm tra độ phủ từ điển, chú ý chuẩn hoá dấu thanh theo README của PhoW2V và việc code đang chuẩn hoá từ (chữ thường, chữ số thành `0`).
-4. Thêm tuỳ chọn ablation: bỏ nhánh ký tự, bỏ CRF (softmax từng token), có/không PhoW2V.
-5. Tinh chỉnh vài siêu tham số (learning rate, dropout, kích thước ẩn) theo **val F1**, không dùng test.
-6. Chốt cấu hình, chạy 3 seed cho mỗi mức token, chấm test **một lần** (`--eval-test`), lưu dự đoán val và test.
+1. Chạy mức `syllable` (`--level syllable --wandb`, khoảng 5 phút sau khi tăng tốc).
+2. ~~Tăng tốc bằng cách xếp batch theo độ dài câu~~ **Xong** (48,8 -> 10,5 giây/epoch).
+3. Khởi tạo embedding từ bằng PhoW2V (bản 100 chiều khớp `word_dim=100`): **code xong** (`src/bilstm_crf/embeddings.py`, có chuẩn hoá dấu thanh và báo độ phủ từ điển). File embedding: `bash scripts/download_phow2v.sh` (Git Bash) hoặc tải tay từ Google Drive trong README của <https://github.com/datquocnguyen/PhoW2V> (máy của Thuận không kết nối được `public.vinai.io` nên đã tải tay) để có `word2vec_vi_words_100dims.zip` và `word2vec_vi_syllables_100dims.zip` trong `data/embeddings/`. Chạy `--pretrained-emb <file>` và xem độ phủ in ra.
+4. Tuỳ chọn ablation: **xong** `--no-char`, `--no-crf`, `--pretrained-emb` (tên run tự thêm hậu tố `-nochar`, `-nocrf`, `-w2v`).
+5. Tinh chỉnh vài siêu tham số (learning rate, dropout, kích thước ẩn) theo **val F1**, không dùng test (tuỳ chọn, thuộc nhóm "cắt trước" ở mục 7). Sau lưới 1, PhoW2V không giúp (epoch tốt nhất đến sớm hơn, ~14 so với ~26: mô hình khớp train nhanh); nếu còn thời gian có thể thử tăng dropout hoặc đóng băng embedding, còn không thì báo cáo kết quả âm này.
+6. Chốt cấu hình, chạy 3 seed cho mỗi mức token, chấm test **một lần** bằng `python -m src.bilstm_crf.evaluate --run <tên_run> --split test` (từ chối chấm test lần hai), lưu dự đoán val và test.
+
+**Cách chạy (PowerShell, từ thư mục gốc, đã bật `.venv`):** `scripts/run_bilstm_grid.ps1`, thêm `-DryRun` để chỉ in lệnh.
+- Giai đoạn 1 (`-Stage 1`): word/syllable, có/không PhoW2V, 3 seed = 12 lần, ~55 phút. Chọn cấu hình theo **trung bình val F1** của 3 seed.
+- Giai đoạn 2 (`-Stage 2 -Level <mức> [-PhoW2V] [-Variants baseline,no-char,no-crf]`): chạy lại mô hình đầy đủ (`baseline`, để so sánh công bằng cùng code và cùng trần epoch) cùng ablation `--no-char`, `--no-crf`; tối đa 9 lần mỗi mức (word ~55 phút, syllable ~80 phút).
+- Giai đoạn 3 (`-Stage 3 -Level <mức> [-PhoW2V]`): chấm test một lần cho cấu hình đã chọn.
+Thêm `-Wandb` ở giai đoạn 1-2 để log lên W&B.
 
 **Xong tuần 3-4 khi:** có bảng val F1 (trung bình ± độ lệch chuẩn, 3 seed) cho `word` và `syllable`, kết quả ablation, và dự đoán val/test đã lưu.
 
@@ -70,7 +84,7 @@ Mốc thời gian tính từ commit đầu tiên ngày 05/11/2026 (**tuần 2 �
 
 ## 6. Phần việc của Thuận: LLM few-shot và phân tích lỗi (`feat/llm`, `src/llm/`)
 
-**Cách xếp lịch:** các lần chạy BiLSTM-CRF chiếm GPU khoảng 25-30 phút mỗi lần, còn phần LLM chỉ gọi API. Nên viết prompt, bộ đọc đầu ra và chạy LLM **trong lúc GPU đang huấn luyện** thay vì chờ.
+**Cách xếp lịch:** mỗi lần chạy BiLSTM-CRF chiếm GPU khoảng 4-5 phút, còn phần LLM chỉ gọi API. Nên viết prompt, bộ đọc đầu ra và chạy LLM **trong lúc GPU đang huấn luyện** thay vì chờ.
 
 1. **Prompt:** định nghĩa ngắn của 10 loại thực thể (xem nhãn trong `configs/labels.json` và EDA, đặc biệt các cặp dễ nhầm: LOCATION/ORGANIZATION, PATIENT_ID/AGE/DATE), cộng $k \in \{0, 5\}$ ví dụ lấy từ tập train (cố định bằng seed, ghi lại danh sách ví dụ đã dùng). Đầu ra yêu cầu là danh sách JSON (chuỗi thực thể, loại).
 2. **Bộ đọc đầu ra:** đọc JSON từ LLM (có xử lý đầu ra hỏng/không phải JSON, loại lạ ngoài 10 loại) và **căn chuỗi thực thể về span trong câu** để ra chuỗi nhãn BIO cùng độ dài với câu (cần xử lý chuỗi xuất hiện nhiều lần trong câu). Viết test bằng đầu ra LLM giả (không gọi API) trong `tests/`.
@@ -111,15 +125,16 @@ Không có báo cáo tiến độ; cột "mốc nội bộ" chỉ để tự ki�
 - **Căn chuỗi thực thể của LLM về span sai:** test bằng đầu ra giả ở mục 6.2, và đối chiếu số thực thể với dữ liệu thật ở vài chục câu.
 - **Thuận ôm hai hướng và phân tích lỗi:** xếp việc API chạy song song với GPU (mục 6), ưu tiên theo mục 7, và cân nhắc phương án cân bằng ở mục 2.
 - **Thiếu bộ nhớ GPU (8GB):** fp16, giảm batch, chạy PhoBERT/XLM-R ở `max_length` đủ dùng thay vì 256 nếu cần (nhưng không cắt câu khi đánh giá).
-- **Thời gian chạy:** BiLSTM-CRF khoảng 49 giây/epoch (đo thật ở baseline), tức khoảng 25-27 phút mỗi lần chạy; số lần chạy phía sau là nhiều (3 seed x 2 mức x ablation), nên mục 4.2 (tăng tốc) đáng làm sớm.
+- **Thời gian chạy:** sau khi tăng tốc BiLSTM-CRF khoảng 10,5 giây/epoch (đo thật), tức khoảng 4-5 phút mỗi lần chạy (trước đó khoảng 25-27 phút), nên 3 seed x 2 mức x ablation khả thi.
 - **Phụ thuộc giữa hai người:** Thuận cần dự đoán val/test của Phong cho phân tích lỗi tuần 5; vì vậy `save_predictions` được dùng ngay từ baseline.
 - **Hai bản dữ liệu hơi lệch nhau (~0,3% câu):** đã xử lý trong `alignment.py`; không cần làm thêm.
+- **Token ở dạng Unicode NFD (0,2-0,6% token, test nhiều nhất: 491/85.678):** BiLSTM-CRF đã chuẩn hoá NFC bên trong `src/bilstm_crf/` (không sửa `src/common/`, vì `alignment.py` đếm theo ký tự). **Phong nên kiểm tra** tokenizer PhoBERT/XLM-R xử lý các token này thế nào (hoặc tự `unicodedata.normalize("NFC", ...)` trước khi mã hoá, giữ nguyên số token) và so với bản không chuẩn hoá. Đây cũng là một phát hiện đáng ghi vào phần dữ liệu của báo cáo.
 
 ## 10. Lệnh hay dùng
 
 ```powershell
 git checkout main; git pull                   # lấy thay đổi chung mới nhất
 git checkout feat/bilstm-crf; git merge main  # (Phong: feat/pretrained) cập nhật nhánh của mình
-python -m pytest -q                            # chạy test (47 test hiện có)
+python -m pytest -q                            # chạy test (63 test hiện có)
 python -m src.bilstm_crf.train --wandb         # ví dụ chạy file trong src/ (dấu chấm, không có .py)
 ```

@@ -36,17 +36,38 @@ class BiLSTMCRF(nn.Module):
         char_hidden: int = 50,
         lstm_hidden: int = 128,
         dropout: float = 0.5,
+        use_char: bool = True,
+        use_crf: bool = True,
     ):
+        """
+        use_char / use_crf: hai công tắc cho thí nghiệm ablation (bỏ từng thành phần để đo nó đóng góp bao nhiêu).
+            use_char=False: bỏ nhánh ký tự, chỉ dùng embedding từ.
+            use_crf=False : bỏ CRF, mỗi từ chọn nhãn điểm cao nhất độc lập (softmax + cross-entropy từng từ).
+        """
         super().__init__()
-        # Nhánh ký tự
-        self.char_emb = nn.Embedding(n_chars, char_dim, padding_idx=PAD_ID)
-        self.char_lstm = nn.LSTM(char_dim, char_hidden, batch_first=True, bidirectional=True)
+        self.use_char = use_char
+        self.use_crf = use_crf
+        # Nhánh ký tự (không tạo khi bỏ, để số tham số và checkpoint phản ánh đúng mô hình)
+        char_out = 0
+        if use_char:
+            self.char_emb = nn.Embedding(n_chars, char_dim, padding_idx=PAD_ID)
+            self.char_lstm = nn.LSTM(char_dim, char_hidden, batch_first=True, bidirectional=True)
+            char_out = 2 * char_hidden
         # Nhánh từ
         self.word_emb = nn.Embedding(n_words, word_dim, padding_idx=PAD_ID)
         self.dropout = nn.Dropout(dropout)
-        self.lstm = nn.LSTM(word_dim + 2 * char_hidden, lstm_hidden, batch_first=True, bidirectional=True)
+        self.lstm = nn.LSTM(word_dim + char_out, lstm_hidden, batch_first=True, bidirectional=True)
         self.proj = nn.Linear(2 * lstm_hidden, n_tags)
-        self.crf = CRF(n_tags)
+        if use_crf:
+            self.crf = CRF(n_tags)
+
+    def load_pretrained_word_embeddings(self, weights: torch.Tensor) -> None:
+        """Chép vector huấn luyện trước (n_words, word_dim) vào bảng embedding từ (vẫn được fine-tune tiếp)."""
+        if weights.shape != self.word_emb.weight.shape:
+            raise ValueError(f"Kích thước {tuple(weights.shape)} không khớp bảng embedding {tuple(self.word_emb.weight.shape)}")
+        with torch.no_grad():
+            self.word_emb.weight.copy_(weights)
+            self.word_emb.weight[PAD_ID].zero_()
 
     # ------------------------------------------------------------------ nhánh ký tự
     def _char_features(self, chars: torch.Tensor, char_lens: torch.Tensor) -> torch.Tensor:
@@ -62,9 +83,10 @@ class BiLSTMCRF(nn.Module):
     # ------------------------------------------------------------------ điểm phát xạ (emission)
     def emissions(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
         """Batch -> (B,T,K): điểm của từng nhãn cho từng từ (chưa qua CRF)."""
-        w = self.word_emb(batch["words"])
-        c = self._char_features(batch["chars"], batch["char_lens"])
-        e = self.dropout(torch.cat([w, c], dim=2))
+        e = self.word_emb(batch["words"])
+        if self.use_char:
+            e = torch.cat([e, self._char_features(batch["chars"], batch["char_lens"])], dim=2)
+        e = self.dropout(e)
 
         packed = pack_padded_sequence(e, batch["lengths"].cpu(), batch_first=True, enforce_sorted=False)
         out, _ = self.lstm(packed)
@@ -73,10 +95,19 @@ class BiLSTMCRF(nn.Module):
 
     # ------------------------------------------------------------------ huấn luyện / dự đoán
     def loss(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
-        """NLL trung bình theo câu (dùng khi huấn luyện)."""
-        return self.crf.neg_log_likelihood(self.emissions(batch), batch["tags"], batch["mask"])
+        """Loss trung bình theo câu (dùng khi huấn luyện): NLL của CRF, hoặc (khi bỏ CRF) tổng cross-entropy các từ."""
+        emissions = self.emissions(batch)
+        if self.use_crf:
+            return self.crf.neg_log_likelihood(emissions, batch["tags"], batch["mask"])
+        # Không CRF: cross-entropy từng từ, cộng trong câu rồi trung bình theo câu (cùng thang đo với NLL của CRF).
+        ce = nn.functional.cross_entropy(emissions.transpose(1, 2), batch["tags"], reduction="none")   # (B, T)
+        return (ce * batch["mask"]).sum(dim=1).mean()
 
     @torch.no_grad()
     def predict(self, batch: dict[str, torch.Tensor]) -> list[list[int]]:
         """Chuỗi id nhãn tốt nhất cho từng câu (độ dài = số từ thật). Nhớ gọi model.eval() trước để tắt dropout."""
-        return self.crf.decode(self.emissions(batch), batch["mask"])
+        emissions = self.emissions(batch)
+        if self.use_crf:
+            return self.crf.decode(emissions, batch["mask"])
+        best = emissions.argmax(dim=2).tolist()                      # mỗi từ chọn nhãn điểm cao nhất, không xét chuỗi
+        return [best[b][:n] for b, n in enumerate(batch["lengths"].tolist())]
