@@ -1,5 +1,7 @@
 # Kế hoạch tuần 2-6 (nhóm 2 người: Thuận và Phong)
 
+> **Lịch tăng tốc đến hạn 06/12 (thay cho lịch tuần 3-6 ở mục 7 bên dưới), mốc bàn giao, đầu ra báo cáo: [PLAN_TUAN_3_4_5.md](PLAN_TUAN_3_4_5.md); danh sách việc có ô tích: [CHECKLIST.md](CHECKLIST.md).** Tài liệu này giữ quy ước chung (mục 3) và mô tả phần việc từng hướng (mục 4-6).
+
 Tài liệu phân công cho **Thuận** (`feat/bilstm-crf` và `feat/llm`) và **Phong** (`feat/pretrained`). Nhóm chỉ nộp **báo cáo cuối**, không có proposal hay báo cáo tiến độ; các mốc dưới đây là mốc nội bộ để tự theo dõi.
 Mốc thời gian tính từ commit đầu tiên ngày 05/11/2026 (**tuần 2 ≈ 12-18/11**); hạn nộp báo cáo cuối xem mục 8.
 Đề tài vốn thiết kế cho ba người (ba hướng); nhóm hai người nên **Thuận phụ trách hai hướng** (BiLSTM-CRF và LLM few-shot), Phong phụ trách hướng còn lại.
