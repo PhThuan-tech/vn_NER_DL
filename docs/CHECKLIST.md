@@ -53,10 +53,10 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | 20 | LLM: prompt (định nghĩa 10 loại, k=0 và k=5 ví dụ cố định theo seed, ghi lại danh sách ví dụ) | Thuận | Bắt buộc | 20/11 | ~3h | [x] | 17/11 (prompt v2, 10 loại theo quy ước gán nhãn thật) |
 | 21 | LLM: bộ đọc JSON (xử lý đầu ra hỏng, loại lạ) + căn chuỗi thực thể về span + **test bằng đầu ra giả** | Thuận | Bắt buộc | 21/11 | ~5h | [x] | 17/11 (`src/llm/parse.py`, 23 test, vòng tròn nhãn gốc F1 0,9997) |
 | 22 | LLM: pilot 30-50 câu, k=0 và k=5; đo thời gian và chi phí mỗi câu; ước lượng cho 500 câu | Thuận | Bắt buộc | 22/11 | ~2h | [x] | 17/11 (val: v2 k=5 0,918 / k=0 0,906 trên 40 câu; mẫu mới 0,918 / 0,902; ~1,7 giây, ~1.600+90 token mỗi câu với k=5) |
-| 23 | LLM: **chạy chính thức 500 câu** (k=5 trước, rồi k=0), lưu dự đoán bằng `save_predictions(..., indices=...)`, log W&B | Thuận | Bắt buộc | 25/11 | ~2-4h (chờ API, chưa đo) | [ ] | |
-| 24 | Công cụ chấm trên 500 câu từ file dự đoán test 3000 câu (+ test) | Thuận | Bắt buộc | 23/11 | ~2h | [ ] | |
-| 25 | Công cụ so sánh word với syllable (`word_to_syllable_tags`, chấm lại với nhãn syllable gốc) (+ test) | Thuận | Bắt buộc | 24/11 | ~2h | [ ] | |
-| 26 | Công cụ phân tích lỗi (đúng / sai biên / nhầm loại / bỏ sót / thừa) (+ test); chạy thử trên BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~5h | [ ] | |
+| 23 | LLM: **chạy chính thức 500 câu** (k=5 trước, rồi k=0), lưu dự đoán bằng `save_predictions(..., indices=...)`, log W&B | Thuận | Bắt buộc | 25/11 | ~2-4h (chờ API, chưa đo) | [x] | 17/11 (test 500 câu: k=5 micro-F1 0,8921; k=0 0,8768; lưu `llm-k{5,0}-word-seed42_test.jsonl`) |
+| 24 | Công cụ chấm trên 500 câu từ file dự đoán test 3000 câu (+ test) | Thuận | Bắt buộc | 23/11 | ~2h | [x] | 17/11 (`src/common/score.py`, lệnh `score`/`table`, chấm trên 500 câu từ file dự đoán) |
+| 25 | Công cụ so sánh word với syllable (`word_to_syllable_tags`, chấm lại với nhãn syllable gốc) (+ test) | Thuận | Bắt buộc | 24/11 | ~2h | [x] | 17/11 (`--unit syllable` đổi dự đoán word sang âm tiết; 11 test, trần đổi nhãn >= 0,998) |
+| 26 | Công cụ phân tích lỗi (đúng / sai biên / nhầm loại / bỏ sót / thừa) (+ test); chạy thử trên BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~5h | [x] | 17/11 (`src/common/errors.py`, 16 test, hệ thức khớp `compute_f1`; chạy thử trên BiLSTM-CRF và LLM k=5) |
 | 27 | Khung báo cáo (mục lục, ai viết mục nào, bảng/hình lấy từ đâu) + viết phần phương pháp BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~4h | [ ] | |
 | 28 | Gộp dự đoán về mức từ; kiểm tra tokenizer với token NFD (hoặc tự chuẩn hoá NFC, giữ nguyên số token) | Phong | Bắt buộc | 20/11 | ~2h | [ ] | |
 | 29 | Vòng huấn luyện PhoBERT + kiểm tra overfit batch nhỏ + log W&B; run `phobert-word-seed42` | Phong | Bắt buộc | 21/11 | ~4h | [ ] | |
