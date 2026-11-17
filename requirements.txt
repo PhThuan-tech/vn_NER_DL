@@ -13,3 +13,4 @@ tqdm>=4.66
 scikit-learn>=1.4
 python-dotenv>=1.0
 pytest>=8.0
+google-genai>=1.0

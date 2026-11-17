@@ -92,9 +92,11 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [configs/labels.json](configs/labels.json): thứ tự nhãn cố định, **không sửa tay** (đổi thứ tự sẽ làm lệch id của mọi checkpoint). Chỉ sinh lại bằng `python scripts/make_labels.py` khi đổi bộ dữ liệu.
 - [src/common/alignment.py](src/common/alignment.py): `word_to_syllable_tags(...)` đổi nhãn mức từ sang mức âm tiết để so sánh hai mức token trên cùng đơn vị (trần điểm ~0,999).
 - [src/common/predictions.py](src/common/predictions.py): `save_predictions(...)` / `load_predictions(...)` lưu dự đoán của mọi mô hình theo một định dạng chung (`results/predictions/`, đã gitignore) để phân tích lỗi dùng chung được.
+- [src/common/score.py](src/common/score.py): chấm từ file dự đoán (không chạy lại mô hình): `python -m src.common.score table bilstm-crf-word bilstm-crf-syllable --subset500 --unit syllable` cho bảng trung bình ± độ lệch chuẩn trên **500 câu test cố định**, và `--unit syllable` đổi dự đoán mức từ sang âm tiết để so sánh hai mức token trên cùng đơn vị.
+- [src/common/errors.py](src/common/errors.py): phân tích lỗi từ file dự đoán (đúng / sai biên / nhầm loại / bỏ sót / thừa, cặp nhầm lẫn, ví dụ minh hoạ): `python -m src.common.errors bilstm-crf-word llm-k5-word --subset500 --examples 3 --out reports/tables/errors.md`.
 - [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
-- Kế hoạch và phân công: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md) (quy ước chung, phần việc từng hướng) và [docs/PLAN_TUAN_3_4_5.md](docs/PLAN_TUAN_3_4_5.md) (lịch tăng tốc đến hạn 06/12, bàn giao, đầu ra cho báo cáo). Việc cụ thể và ô tích hoàn thành: [docs/CHECKLIST.md](docs/CHECKLIST.md).
+- Kế hoạch và phân công: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md) (quy ước chung, phần việc từng hướng) và [docs/PLAN_TUAN_3_4_5.md](docs/PLAN_TUAN_3_4_5.md) (lịch tăng tốc đến hạn 06/12, bàn giao, đầu ra cho báo cáo). Việc cụ thể và ô tích hoàn thành: [docs/CHECKLIST.md](docs/CHECKLIST.md). Hướng dẫn fine-tune PhoBERT/XLM-R trên Kaggle (máy chỉ có CPU): [docs/HUONG_DAN_PRETRAINED_KAGGLE.md](docs/HUONG_DAN_PRETRAINED_KAGGLE.md).
 
 ## Kiểm thử
 
