@@ -94,7 +94,7 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [src/common/predictions.py](src/common/predictions.py): `save_predictions(...)` / `load_predictions(...)` lưu dự đoán của mọi mô hình theo một định dạng chung (`results/predictions/`, đã gitignore) để phân tích lỗi dùng chung được.
 - [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
-- Kế hoạch và phân công: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md) (quy ước chung, phần việc từng hướng) và [docs/PLAN_TUAN_3_4_5.md](docs/PLAN_TUAN_3_4_5.md) (lịch tăng tốc đến hạn 06/12, bàn giao, đầu ra cho báo cáo). Việc cụ thể và ô tích hoàn thành: [docs/CHECKLIST.md](docs/CHECKLIST.md).
+- Kế hoạch và phân công: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md) (quy ước chung, phần việc từng hướng) và [docs/PLAN_TUAN_3_4_5.md](docs/PLAN_TUAN_3_4_5.md) (lịch tăng tốc đến hạn 06/12, bàn giao, đầu ra cho báo cáo). Việc cụ thể và ô tích hoàn thành: [docs/CHECKLIST.md](docs/CHECKLIST.md). Hướng dẫn fine-tune PhoBERT/XLM-R trên Kaggle (máy chỉ có CPU): [docs/HUONG_DAN_PRETRAINED_KAGGLE.md](docs/HUONG_DAN_PRETRAINED_KAGGLE.md).
 
 ## Kiểm thử
 

@@ -17,9 +17,9 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | Số | Việc | Người làm | Mức | Hạn | Ước lượng | Xong | Hoàn thành |
 |---|---|---|---|---|---|---|---|
 | 1 | Xác nhận hạn nộp 06/12; hỏi giảng viên định dạng báo cáo (số trang, mẫu, có nộp kèm code hay slide không) | Cả hai | Bắt buộc | 17/11 | ~30 phút | [ ] | |
-| 2 | Chốt LLM dùng cho few-shot, ngân sách API, ai giữ key | Thuận | Bắt buộc | 17/11 | ~1h | [ ] | |
-| 3 | Chốt F1 mặc định hay strict (đề xuất: mặc định, ghi rõ trong báo cáo) | Cả hai | Bắt buộc | 17/11 | ~10 phút | [x] | 15/11 (12 run đều dừng vì patience, nhiều nhất 45 epoch) |
-| 4 | Chốt cân bằng khối lượng: Phong viết script gộp 3 seed + sinh bảng, và tự phân tích lỗi PhoBERT/XLM-R | Cả hai | Nên có | 17/11 | ~10 phút | [x] | 15/11 (12 run đều dừng vì patience, nhiều nhất 45 epoch) |
+| 2 | Chốt LLM dùng cho few-shot, ngân sách API, ai giữ key | Thuận | Bắt buộc | 17/11 | ~1h | [x] | 17/11 (Gemini `gemini-3.1-flash-lite`, gói miễn phí 15 lượt/phút, 500 lượt/ngày; Thuận giữ key) |
+| 3 | Chốt F1 mặc định hay strict (đề xuất: mặc định, ghi rõ trong báo cáo) | Cả hai | Bắt buộc | 17/11 | ~10 phút | [ ] | |
+| 4 | Chốt cân bằng khối lượng: Phong viết script gộp 3 seed + sinh bảng, và tự phân tích lỗi PhoBERT/XLM-R | Cả hai | Nên có | 17/11 | ~10 phút | [ ] | |
 
 ## Đã xong trước đây (tuần 1-2)
 
@@ -50,9 +50,9 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 
 | Số | Việc | Người làm | Mức | Hạn | Ước lượng | Xong | Hoàn thành |
 |---|---|---|---|---|---|---|---|
-| 20 | LLM: prompt (định nghĩa 10 loại, k=0 và k=5 ví dụ cố định theo seed, ghi lại danh sách ví dụ) | Thuận | Bắt buộc | 20/11 | ~3h | [ ] | |
-| 21 | LLM: bộ đọc JSON (xử lý đầu ra hỏng, loại lạ) + căn chuỗi thực thể về span + **test bằng đầu ra giả** | Thuận | Bắt buộc | 21/11 | ~5h | [ ] | |
-| 22 | LLM: pilot 30-50 câu, k=0 và k=5; đo thời gian và chi phí mỗi câu; ước lượng cho 500 câu | Thuận | Bắt buộc | 22/11 | ~2h | [ ] | |
+| 20 | LLM: prompt (định nghĩa 10 loại, k=0 và k=5 ví dụ cố định theo seed, ghi lại danh sách ví dụ) | Thuận | Bắt buộc | 20/11 | ~3h | [x] | 17/11 (prompt v2, 10 loại theo quy ước gán nhãn thật) |
+| 21 | LLM: bộ đọc JSON (xử lý đầu ra hỏng, loại lạ) + căn chuỗi thực thể về span + **test bằng đầu ra giả** | Thuận | Bắt buộc | 21/11 | ~5h | [x] | 17/11 (`src/llm/parse.py`, 23 test, vòng tròn nhãn gốc F1 0,9997) |
+| 22 | LLM: pilot 30-50 câu, k=0 và k=5; đo thời gian và chi phí mỗi câu; ước lượng cho 500 câu | Thuận | Bắt buộc | 22/11 | ~2h | [x] | 17/11 (val: v2 k=5 0,918 / k=0 0,906 trên 40 câu; mẫu mới 0,918 / 0,902; ~1,7 giây, ~1.600+90 token mỗi câu với k=5) |
 | 23 | LLM: **chạy chính thức 500 câu** (k=5 trước, rồi k=0), lưu dự đoán bằng `save_predictions(..., indices=...)`, log W&B | Thuận | Bắt buộc | 25/11 | ~2-4h (chờ API, chưa đo) | [ ] | |
 | 24 | Công cụ chấm trên 500 câu từ file dự đoán test 3000 câu (+ test) | Thuận | Bắt buộc | 23/11 | ~2h | [ ] | |
 | 25 | Công cụ so sánh word với syllable (`word_to_syllable_tags`, chấm lại với nhãn syllable gốc) (+ test) | Thuận | Bắt buộc | 24/11 | ~2h | [ ] | |
@@ -101,6 +101,6 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | Số | Việc | Người làm | Mức | Hạn | Ước lượng | Xong | Hoàn thành |
 |---|---|---|---|---|---|---|---|
 | 55 | Tinh chỉnh dropout / learning rate BiLSTM-CRF theo val | Thuận | Tuỳ chọn | trước 29/11 | máy ~40 phút | [ ] | |
-| 56 | Ablation `no-char`, `no-crf` mức syllable | Thuận | Tuỳ chọn | trước 29/11 | máy ~55 phút | [x] | 15/11 (xong 20:53; thực tế ~76 phút) |
+| 56 | Ablation `no-char`, `no-crf` mức syllable | Thuận | Tuỳ chọn | trước 29/11 | máy ~55 phút | [ ] | |
 | 57 | Biến thể prompt LLM (ví dụ thêm hướng dẫn xử lý các cặp dễ nhầm) | Thuận | Tuỳ chọn | trước 29/11 | ~3h | [ ] | |
 | 58 | Thử PhoW2V với dropout cao hơn hoặc đóng băng embedding, để giải thích kết quả âm | Thuận | Tuỳ chọn | trước 29/11 | máy ~30 phút | [ ] | |
