@@ -1,5 +1,5 @@
 torch>=2.1
-transformers>=4.40
+transformers>=4.40,<5
 datasets>=2.18
 seqeval>=1.2.2
 pytorch-crf>=0.7.2

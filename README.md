@@ -125,7 +125,21 @@ Chạy cả lưới thí nghiệm (nhiều cấu hình, nhiều seed) bằng `sc
 
 Mỗi lần chạy mức từ mất khoảng 4-5 phút trên GPU. Tải PhoW2V (vào `data/embeddings/`, không cần giải nén; cần Git Bash): `bash scripts/download_phow2v.sh` (hoặc thêm `word` / `syllable` để tải một bản). Chi tiết cách ghép từ điển: [src/bilstm_crf/embeddings.py](src/bilstm_crf/embeddings.py).
 
-Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore). PhoBERT/XLM-R và LLM: đang cập nhật.
+Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore).
+
+**PhoBERT word-level**:
+
+```bash
+python -m src.pretrained.train --wandb
+```
+
+Mặc định dùng `vinai/phobert-base-v2`, seed 42, batch size train 2, batch size validation/test 4, learning rate `3e-5`, tối đa 10 epoch và early stopping theo validation micro-F1. Các batch train được gom theo độ dài để giảm padding; thứ tự dự đoán validation được khôi phục theo thứ tự dữ liệu gốc. Bỏ `--wandb` nếu chỉ muốn chạy cục bộ; dùng `--no-fp16` để tắt mixed precision; dùng `--device cpu` để ép chạy CPU thay vì tự chọn CUDA. Chạy `python -m src.pretrained.train --help` để xem các tuỳ chọn.
+
+PhoBERT được nạp từ checkpoint `safetensors` để tránh nạp file pickle `pytorch_model.bin`.
+
+Checkpoint tốt nhất lưu trong `checkpoints/phobert-word-seed42/`; dự đoán validation lưu trong `results/predictions/phobert-word-seed42_val.jsonl`. Vòng chạy chỉ dùng train/dev; giữ test cho lần đánh giá cuối sau khi chốt cấu hình.
+
+XLM-R và LLM: đang cập nhật.
 
 ## Đánh giá
 
