@@ -42,7 +42,7 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | 14 | Chạy lưới giai đoạn 2 baseline syllable, 3 seed | Thuận | Bắt buộc | 16/11 | máy ~25 phút | [x] | 15/11 (xong 21:22; thực tế ~28 phút) |
 | 15 | Kiểm tra không run nào của cấu hình chốt bị chạm trần 50 epoch (có dòng "CẢNH BÁO"); nếu có thì chạy lại | Thuận | Bắt buộc | 17/11 | ~10 phút | [x] | 15/11 (12 run đều dừng vì patience, nhiều nhất 45 epoch) |
 | 16 | Chấm test một lần cho word và syllable (`-Stage 3`), lưu dự đoán test | Thuận | Bắt buộc | 17/11 | máy ~5 phút | [x] | 15/11 (21:26) |
-| 17 | Commit, mở PR #2 `feat/bilstm-crf` vào `main`, merge, báo Phong `git merge main` | Thuận | Bắt buộc | 17/11 | ~20 phút | [ ] | |
+| 17 | Commit, mở PR #2 `feat/bilstm-crf` vào `main`, merge, báo Phong `git merge main` | Thuận | Bắt buộc | 17/11 | ~20 phút | [x] | 17/11 (PR #2 và PR #3 đã merge vào `main`; còn báo Phong `git merge main`) |
 | 18 | Push code đầu tiên lên `feat/pretrained` (dù chưa chạy xong) | Phong | Bắt buộc | 17/11 | | [ ] | |
 | 19 | Căn nhãn theo subword (nhãn ở subword đầu, còn lại -100) + test: mọi từ có đúng một subword mang nhãn | Phong | Bắt buộc | 18/11 | ~3-4h | [ ] | |
 
@@ -57,7 +57,7 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | 24 | Công cụ chấm trên 500 câu từ file dự đoán test 3000 câu (+ test) | Thuận | Bắt buộc | 23/11 | ~2h | [x] | 17/11 (`src/common/score.py`, lệnh `score`/`table`, chấm trên 500 câu từ file dự đoán) |
 | 25 | Công cụ so sánh word với syllable (`word_to_syllable_tags`, chấm lại với nhãn syllable gốc) (+ test) | Thuận | Bắt buộc | 24/11 | ~2h | [x] | 17/11 (`--unit syllable` đổi dự đoán word sang âm tiết; 11 test, trần đổi nhãn >= 0,998) |
 | 26 | Công cụ phân tích lỗi (đúng / sai biên / nhầm loại / bỏ sót / thừa) (+ test); chạy thử trên BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~5h | [x] | 17/11 (`src/common/errors.py`, 16 test, hệ thức khớp `compute_f1`; chạy thử trên BiLSTM-CRF và LLM k=5) |
-| 27 | Khung báo cáo (mục lục, ai viết mục nào, bảng/hình lấy từ đâu) + viết phần phương pháp BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~4h | [ ] | |
+| 27 | Khung báo cáo (mục lục, ai viết mục nào, bảng/hình lấy từ đâu) + viết phần phương pháp BiLSTM-CRF | Thuận | Bắt buộc | 25/11 | ~4h | [x] | 18/11 (tuần 2, sớm): `docs/BAO_CAO_KHUNG.md` (mục lục, người viết, nguồn, số đã chốt), `docs/BAO_CAO_3_1_BILSTM_CRF.md` (bản nháp mục 3.1; còn điền loại GPU); **chờ việc 1 để chỉnh số trang** |
 | 28 | Gộp dự đoán về mức từ; kiểm tra tokenizer với token NFD (hoặc tự chuẩn hoá NFC, giữ nguyên số token) | Phong | Bắt buộc | 20/11 | ~2h | [ ] | |
 | 29 | Vòng huấn luyện PhoBERT + kiểm tra overfit batch nhỏ + log W&B; run `phobert-word-seed42` | Phong | Bắt buộc | 21/11 | ~4h | [ ] | |
 | 30 | Gửi dự đoán val của `phobert-word-seed42` cho Thuận (kiểm tra định dạng sớm) | Phong | Bắt buộc | 22/11 | ~15 phút | [ ] | |
@@ -80,7 +80,7 @@ Cập nhật lần đầu 15/11/2026. Lịch và lý do xếp việc: [PLAN_TUAN
 | 42 | So sánh word với syllable cho PhoBERT/XLM-R *(nếu có XLM-R)* | Phong | Nên có | 01/12 | ~1h | [ ] | |
 | 43 | F1 theo loại (đầu ra 5) + tự phân tích lỗi PhoBERT/XLM-R bằng công cụ chung *(nếu đồng ý việc 4)* | Phong | Bắt buộc | 01/12 | ~3h | [ ] | |
 | 44 | Phân tích lỗi cả ba hướng (cơ cấu lỗi, các cặp nhầm lẫn, loại hiếm); chọn 10-15 câu ví dụ có chú giải (đầu ra 6) | Thuận | Bắt buộc | 02/12 | ~6h | [ ] | |
-| 45 | Biểu đồ: đường học (train/val loss, train/val F1), F1 theo loại, cơ cấu lỗi; lưu `reports/figures/` (đầu ra 7) | Thuận | Nên có | 02/12 | ~3h | [ ] | |
+| 45 | Biểu đồ: đường học (train/val loss, train/val F1), F1 theo loại, cơ cấu lỗi; lưu `reports/figures/` (đầu ra 7) | Thuận | Nên có | 02/12 | ~3h | [x] | 18/11 (`scripts/make_figures.py`: 10 hình BiLSTM-CRF và LLM (4 hình cơ bản + 6 hình phân tích để trình bày); **còn thêm hàng PhoBERT/XLM-R khi Phong có dự đoán**) |
 | 46 | Viết: kết quả và ablation BiLSTM-CRF, phần LLM, phân tích lỗi, phát hiện dữ liệu (NFC) | Thuận | Bắt buộc | 02/12 | ~6h | [ ] | |
 | 47 | Viết: kết quả PhoBERT/XLM-R và thiết lập thí nghiệm chung | Phong | Bắt buộc | 02/12 | ~4h | [ ] | |
 | 48 | Họp đồng bộ (02/12): kiểm tra mốc "số liệu, hình, phân tích lỗi xong" | Cả hai | Bắt buộc | 02/12 | ~20 phút | [ ] | |
