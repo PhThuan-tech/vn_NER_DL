@@ -92,14 +92,20 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [configs/labels.json](configs/labels.json): thứ tự nhãn cố định, **không sửa tay** (đổi thứ tự sẽ làm lệch id của mọi checkpoint). Chỉ sinh lại bằng `python scripts/make_labels.py` khi đổi bộ dữ liệu.
 - [src/common/alignment.py](src/common/alignment.py): `word_to_syllable_tags(...)` đổi nhãn mức từ sang mức âm tiết để so sánh hai mức token trên cùng đơn vị (trần điểm ~0,999).
 - [src/common/predictions.py](src/common/predictions.py): `save_predictions(...)` / `load_predictions(...)` lưu dự đoán của mọi mô hình theo một định dạng chung (`results/predictions/`, đã gitignore) để phân tích lỗi dùng chung được.
-- [src/common/score.py](src/common/score.py): chấm từ file dự đoán (không chạy lại mô hình): `python -m src.common.score table bilstm-crf-word bilstm-crf-syllable --subset500 --unit syllable` cho bảng trung bình ± độ lệch chuẩn trên **500 câu test cố định**, và `--unit syllable` đổi dự đoán mức từ sang âm tiết để so sánh hai mức token trên cùng đơn vị.
-- [src/common/errors.py](src/common/errors.py): phân tích lỗi từ file dự đoán (đúng / sai biên / nhầm loại / bỏ sót / thừa, cặp nhầm lẫn, ví dụ minh hoạ): `python -m src.common.errors bilstm-crf-word llm-k5-word --subset500 --examples 3 --out reports/tables/errors.md`.
-- [scripts/make_figures.py](scripts/make_figures.py): biểu đồ cho báo cáo (đường học, F1 theo loại, cơ cấu lỗi, ablation, tổng quan, precision/recall theo loại, ma trận nhầm lẫn, F1 theo tần suất train, recall theo độ dài thực thể) vào `reports/figures/`: `python scripts/make_figures.py fetch` (tải lịch sử W&B) rồi `python scripts/make_figures.py plot`.
 - [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
-- [scripts/error_evidence.py](scripts/error_evidence.py): bằng chứng số cho phân tích lỗi (quy ước gán nhãn trong train, chuỗi hay sai của từng mô hình) vào `reports/tables/error_evidence.md`.
-- Báo cáo: khung và phân công viết [docs/BAO_CAO_KHUNG.md](docs/BAO_CAO_KHUNG.md), bản nháp mục BiLSTM-CRF [docs/BAO_CAO_3_1_BILSTM_CRF.md](docs/BAO_CAO_3_1_BILSTM_CRF.md), gợi ý viết phân tích lỗi [docs/GOI_Y_PHAN_TICH_LOI.md](docs/GOI_Y_PHAN_TICH_LOI.md).
-- Kế hoạch và phân công: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md) (quy ước chung, phần việc từng hướng) và [docs/PLAN_TUAN_3_4_5.md](docs/PLAN_TUAN_3_4_5.md) (lịch tăng tốc đến hạn 06/12, bàn giao, đầu ra cho báo cáo). Việc cụ thể và ô tích hoàn thành: [docs/CHECKLIST.md](docs/CHECKLIST.md). Hướng dẫn fine-tune PhoBERT/XLM-R trên Kaggle (máy chỉ có CPU): [docs/HUONG_DAN_PRETRAINED_KAGGLE.md](docs/HUONG_DAN_PRETRAINED_KAGGLE.md).
+
+### Phân tích và báo cáo
+
+| Việc | Lệnh (từ thư mục gốc repo) |
+|---|---|
+| Bảng điểm từ file dự đoán (trung bình ± độ lệch chuẩn) | `python -m src.common.score table <run> ... --subset500 [--unit syllable]` |
+| Phân tích lỗi (đúng, sai biên, nhầm loại, bỏ sót, thừa) | `python -m src.common.errors <run> ... --subset500 --out reports/tables/errors.md` |
+| Số liệu cho phân tích lỗi | `python scripts/error_evidence.py` |
+| So sánh mức từ và mức âm tiết | `python scripts/compare_word_syllable.py` |
+| Hình (thêm `--paper` cho hình trong báo cáo) | `python scripts/make_figures.py fetch` rồi `plot` |
+
+Báo cáo cuối: [paper/](paper/) (mẫu ACL, tiếng Việt, biên dịch bằng LuaLaTeX). Việc cần làm: [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Kiểm thử
 
@@ -111,7 +117,7 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 
 ## Huấn luyện
 
-**BiLSTM-CRF** (chạy từ thư mục gốc repo; hướng dẫn đọc code ở [docs/BILSTM_CRF_HUONG_DAN.md](docs/BILSTM_CRF_HUONG_DAN.md)):
+**BiLSTM-CRF** (chạy từ thư mục gốc repo):
 
 ```bash
 python -m src.bilstm_crf.train --level word --seed 42            # baseline mức từ, không log W&B
@@ -151,7 +157,7 @@ F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng lo�
 .
 ├── configs/        # cấu hình thí nghiệm; labels.json = danh sách nhãn dùng chung
 ├── data/           # dữ liệu (không commit)
-├── docs/           # tài liệu nhóm (CONTRIBUTING.md, PLAN_TUAN_2.md)
+├── docs/           # tài liệu nhóm (CONTRIBUTING.md, CHECKLIST.md)
 ├── scripts/        # tải dữ liệu (.py / .sh), sinh labels.json, smoke test W&B
 ├── src/
 │   ├── bilstm_crf/ # BiLSTM-CRF
@@ -160,7 +166,8 @@ F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng lo�
 │   └── common/     # code dùng chung: đọc dữ liệu BIO (data.py), metric F1 (metrics.py)
 ├── tests/          # test cho src/common (pytest)
 ├── notebooks/      # EDA và các notebook thử nghiệm
-├── reports/        # báo cáo cuối
+├── paper/          # báo cáo cuối (ACL, LaTeX)
+├── reports/        # bảng và hình sinh ra (gitignore)
 ├── conftest.py     # để pytest import được `src` (không xoá)
 └── logs/           # log cục bộ (gitignore)
 ```

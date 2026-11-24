@@ -39,6 +39,7 @@ env/
 .ipynb_checkpoints/
 papers/
 reports/
+paper/
 
 # ---- LaTeX (file phụ) ----
 *.aux
@@ -50,6 +51,7 @@ reports/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
 
 # ---- OS / IDE ----
 .DS_Store
