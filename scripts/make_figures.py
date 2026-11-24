@@ -29,6 +29,10 @@ import numpy as np                  # noqa: E402
 DATA_FILE = ROOT / "results" / "figures_data" / "wandb_runs.json"
 FIG_DIR = ROOT / "reports" / "figures"
 TABLE_DIR = ROOT / "reports" / "tables"
+PAPER_FIG_DIR = ROOT / "paper" / "figures"       # báo cáo ACL (LaTeX) lấy hình ở đây; thư mục này hiện bị .gitignore
+PAPER_FIGURES = {"bilstm_learning_curves", "f1_per_type_test500", "error_structure_test500", "bilstm_ablation_val",
+                 "precision_recall_per_type_test500", "outcome_by_type_test500", "confusion_types_test500",
+                 "f1_vs_train_frequency", "recall_by_entity_length"}
 
 # ---- Bảng màu (chế độ sáng, nền báo cáo)
 SURFACE, INK, INK2, INK3, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
@@ -38,6 +42,25 @@ MODELS = {   # tên hiển thị -> (màu, hình marker, tiền tố file dự �
     "Gemini k=5": (ORANGE, "D", "llm-k5-word"),
     "Gemini k=0": (AQUA, "s", "llm-k0-word"),
 }
+PAPER = False        # True: vẽ hình đúng kích thước in trong báo cáo ACL (cột đơn 3,1 inch, trang đôi 6,3 inch)
+
+
+def _sup(fig, text: str, **kw) -> None:
+    """Tiêu đề chung của hình; bản báo cáo bỏ đi vì đã có chú thích hình trong LaTeX."""
+    if not PAPER:
+        fig.suptitle(text, **kw)
+
+
+def _title(ax, text: str) -> None:
+    if not PAPER:
+        ax.set_title(text)
+
+
+def sz(w: float, h: float, pw: float, ph: float) -> tuple[float, float]:
+    """Kích thước hình: (w, h) cho hình xem trên màn hình, (pw, ph) cho hình trong báo cáo."""
+    return (pw, ph) if PAPER else (w, h)
+
+
 TYPE_NAMES = ["PATIENT_ID", "DATE", "AGE", "GENDER", "TRANSPORTATION", "LOCATION", "NAME", "ORGANIZATION",
               "SYMPTOM_AND_DISEASE", "JOB"]
 
@@ -91,13 +114,24 @@ def _plt():
         "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": GRID, "axes.linewidth": 1.0,
         "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8, "grid.linestyle": "-",
         "legend.frameon": False, "legend.fontsize": 8.5, "lines.solid_capstyle": "round",
+        "pdf.fonttype": 42,       # nhúng phông TrueType (ACL không chấp nhận phông Type 3 ở bản cuối)
     })
+    if PAPER:
+        plt.rcParams.update({"font.size": 7.5, "axes.titlesize": 8, "legend.fontsize": 7, "axes.linewidth": 0.8, "grid.linewidth": 0.6})
     return plt
 
 
 def _save(fig, name: str) -> None:
+    if PAPER:                                  # bản báo cáo: chỉ ghi PDF vào paper/figures/
+        if name in PAPER_FIGURES:
+            PAPER_FIG_DIR.mkdir(parents=True, exist_ok=True)
+            fig.savefig(PAPER_FIG_DIR / f"{name}.pdf", bbox_inches="tight")
+            (FIG_DIR / "paper_preview").mkdir(parents=True, exist_ok=True)       # PNG để xem nhanh (không đưa vào báo cáo)
+            fig.savefig(FIG_DIR / "paper_preview" / f"{name}.png", dpi=220, bbox_inches="tight")
+            print(f"  paper/figures/{name}.pdf")
+        return
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    for ext in ("png", "svg"):
+    for ext in ("png", "svg", "pdf"):
         fig.savefig(FIG_DIR / f"{name}.{ext}", dpi=200, bbox_inches="tight")
     print(f"  reports/figures/{name}.png")
 
@@ -129,7 +163,7 @@ def _band(ax, runs, key, color, label, lw=1.9, ls="-"):
 
 def fig_learning_curves() -> None:
     plt = _plt()
-    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.0), sharex="col")
+    fig, axes = plt.subplots(2, 2, figsize=sz(8.4, 6.0, 6.3, 4.6), sharex="col")
     for row, (level, name) in enumerate((("word", "bilstm-crf-word"), ("syllable", "bilstm-crf-syllable"))):
         runs = load_runs("final", name)
         ax_loss, ax_f1 = axes[row]
@@ -153,7 +187,7 @@ def fig_learning_curves() -> None:
             ax.set_xlabel("epoch" if row == 1 else "")
         if row == 0:
             ax_f1.legend(loc="lower right", handlelength=1.6)      # train (xám) và val (xanh) dùng chung cho cả bốn ô
-    fig.suptitle("BiLSTM-CRF đầy đủ: đường học (trung bình 3 seed, dải = nhỏ nhất đến lớn nhất; "
+    _sup(fig, "BiLSTM-CRF đầy đủ: đường học (trung bình 3 seed, dải = nhỏ nhất đến lớn nhất; "
                  "chỉ vẽ tới epoch còn từ 2 seed)", x=0.01, ha="left", fontsize=9, color=INK2)
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     _save(fig, "bilstm_learning_curves")
@@ -195,20 +229,20 @@ def _per_type_and_errors(models: dict):
 def fig_per_type(f1s, support) -> None:
     plt = _plt()
     order = sorted(TYPE_NAMES, key=lambda t: f1s["BiLSTM-CRF (word, 3 seed)"][t])      # khó nhất ở trên cùng
-    fig, ax = plt.subplots(figsize=(7.6, 5.0))
+    fig, ax = plt.subplots(figsize=sz(7.6, 5.0, 3.1, 3.5))
     y = np.arange(len(order))
     ax.set_axisbelow(True)
     ax.grid(axis="y", visible=False)
     for i, (label, (color, marker, _)) in enumerate(MODELS.items()):
         dodge = (1 - i) * 0.25          # xê dịch dọc: các mô hình có điểm gần bằng nhau (ví dụ PATIENT_ID) không che nhau
-        ax.plot([f1s[label][t] for t in order], y + dodge, linestyle="none", marker=marker, ms=7, color=color,
-                mec=SURFACE, mew=1.2, label=label, zorder=3)
+        ax.plot([f1s[label][t] for t in order], y + dodge, linestyle="none", marker=marker, ms=5 if PAPER else 7, color=color,
+                mec=SURFACE, mew=1.2, label=_short_model(label) if PAPER else label, zorder=3)
     ax.set_yticks(y)
     ax.set_ylim(-0.6, len(order) - 0.4)
-    ax.set_yticklabels([f"{t}  (n={support[t]})" for t in order])
+    ax.set_yticklabels([f"{SHORT[t]} ({support[t]})" if PAPER else f"{t}  (n={support[t]})" for t in order])
     ax.set_xlim(0.35, 1.02)
     ax.set_xlabel("F1 mức thực thể, 500 câu test cố định")
-    ax.set_title("F1 theo loại thực thể")
+    _title(ax, "F1 theo loại thực thể")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, handletextpad=0.3)
     fig.tight_layout()
     _save(fig, "f1_per_type_test500")
@@ -217,10 +251,12 @@ def fig_per_type(f1s, support) -> None:
 
 def fig_errors(errs) -> None:
     plt = _plt()
-    kinds = [("sai biên", "Sai ranh giới"), ("nhầm loại", "Nhầm loại"), ("bỏ sót", "Bỏ sót"), ("thừa", "Thừa")]
+    kinds = [("sai biên", "Sai biên" if PAPER else "Sai ranh giới"), ("nhầm loại", "Nhầm loại"), ("bỏ sót", "Bỏ sót"), ("thừa", "Thừa")]
     directions = [("ngắn hơn", "Đoán ngắn hơn\n(nằm trong thực thể gốc)"), ("dài hơn", "Đoán dài hơn\n(trùm thực thể gốc)"),
                   ("lệch", "Lệch\n(chồng lấn một phần)"), ("tách", "Tách\n(chia gốc thành nhiều)")]
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.6), gridspec_kw={"width_ratios": [1, 1.15]})
+    if PAPER:
+        directions = [("ngắn hơn", "Ngắn hơn"), ("dài hơn", "Dài hơn"), ("lệch", "Lệch"), ("tách", "Tách")]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=sz(12.4, 4.6, 6.3, 2.5), gridspec_kw={"width_ratios": [1, 1]})
     n_models, width, gap = len(MODELS), 0.16, 0.02
     for axis, items, getter, title, ylabel in (
             (ax, kinds, lambda e, k: e.kinds[k], "Cơ cấu lỗi: LLM đưa thừa nhiều, BiLSTM-CRF bỏ sót nhiều",
@@ -235,14 +271,14 @@ def fig_errors(errs) -> None:
             offset = (i - (n_models - 1) / 2) * (width + gap)
             vals = [getter(errs[label], k) for k, _ in items]
             top = max(top, max(vals))
-            axis.bar(x + offset, vals, width=width, color=color, label=label, zorder=3)
+            axis.bar(x + offset, vals, width=width, color=color, label=_short_model(label) if PAPER else label, zorder=3)
             for xi, v in zip(x + offset, vals):
-                axis.text(xi, v + top * 0.012, f"{v:.0f}", ha="center", va="bottom", fontsize=7.8, color=INK2)
+                axis.text(xi, v + top * 0.012, f"{v:.0f}", ha="center", va="bottom", fontsize=6 if PAPER else 7.8, color=INK2)
         axis.set_ylim(0, top * 1.12)
         axis.set_xticks(x)
-        axis.set_xticklabels([name for _, name in items], fontsize=8.2)
-        axis.set_ylabel(ylabel)
-        axis.set_title(title)
+        axis.set_xticklabels([name for _, name in items], fontsize=7 if PAPER else 8.2)
+        axis.set_ylabel("số thực thể" if PAPER else ylabel)
+        axis.set_title(title.split(":")[0] if PAPER else title)
     ax.legend(loc="upper left", handlelength=1.2)
     fig.tight_layout()
     _save(fig, "error_structure_test500")
@@ -273,7 +309,7 @@ def _best_val(run: dict) -> float:
 def fig_ablation() -> None:
     plt = _plt()
     colors = {"word": BLUE, "syllable": ORANGE}
-    fig, ax = plt.subplots(figsize=(7.8, 5.0))
+    fig, ax = plt.subplots(figsize=sz(7.8, 5.0, 6.3, 3.3))
     ax.grid(axis="y", visible=False)
     ax.set_axisbelow(True)
     table = ["| Cấu hình | Số seed | val micro-F1 (trung bình ± độ lệch chuẩn mẫu) |", "|---|---|---|"]
@@ -293,7 +329,7 @@ def fig_ablation() -> None:
     ax.set_xlim(0.920, 0.946)
     ax.set_xlabel("val micro-F1 (điểm lớn = trung bình; chấm rỗng = từng seed; đoạn = ± 1 độ lệch chuẩn)")
     ax.set_ylim(-0.6, len(ABLATION_ROWS) - 0.1)       # chừa chỗ phía trên cho nhãn giá trị của hàng đầu
-    ax.set_title("Ablation BiLSTM-CRF (điểm val)")
+    _title(ax, "Ablation BiLSTM-CRF (điểm val)")
     from matplotlib.lines import Line2D
     ax.legend(handles=[Line2D([], [], marker="o", ls="none", ms=8, color=BLUE, label="mức word"),
                        Line2D([], [], marker="o", ls="none", ms=8, color=ORANGE, label="mức syllable")],
@@ -349,7 +385,7 @@ def fig_overall(models) -> None:
     ax.set_ylim(-0.6, len(metrics) - 0.4)
     ax.set_xlim(0.78, 1.0)
     ax.set_xlabel("điểm mức thực thể, 500 câu test cố định (chấm đặc = trung bình; chấm rỗng = từng seed)")
-    ax.set_title("Tổng quan: LLM thu hồi tốt nhưng đoán thừa nhiều (precision thấp)")
+    _title(ax, "Tổng quan: LLM thu hồi tốt nhưng đoán thừa nhiều (precision thấp)")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, handletextpad=0.3)
     fig.tight_layout()
     _save(fig, "overall_comparison_test500")
@@ -362,7 +398,7 @@ def fig_precision_recall(models, f1s) -> None:
     """Mỗi mô hình một ô: precision (rỗng) và recall (đặc) theo loại, nối bằng đoạn thẳng. Đoạn nghiêng cho biết kiểu sai chính."""
     plt = _plt()
     order = _type_order(f1s)
-    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.6), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=sz(12.6, 4.6, 6.3, 2.9), sharey=True)
     y = np.arange(len(order))
     for ax, (label, (color, marker, _)) in zip(axes, MODELS.items()):
         pr = {k: np.array([[s["per_type"][t][k] for t in order] for s in models[label]["scores"]]).mean(axis=0)
@@ -381,9 +417,9 @@ def fig_precision_recall(models, f1s) -> None:
                         Line2D([], [], marker="o", ls="none", ms=8, color=INK2, label="recall (đặc)")],
                loc="lower center", ncol=2, bbox_to_anchor=(0.5, -0.01), handletextpad=0.3)
     axes[0].set_yticks(y)
-    axes[0].set_yticklabels(order)
+    axes[0].set_yticklabels([SHORT[t] for t in order] if PAPER else order)
     axes[0].set_ylim(-0.6, len(order) - 0.4)
-    fig.suptitle("Precision (rỗng) và recall (đặc) theo loại: đoạn nối nghiêng sang trái = đoán thừa nhiều, sang phải = bỏ sót nhiều",
+    _sup(fig, "Precision (rỗng) và recall (đặc) theo loại: đoạn nối nghiêng sang trái = đoán thừa nhiều, sang phải = bỏ sót nhiều",
                  x=0.01, ha="left", fontsize=9, color=INK2)
     fig.tight_layout(rect=(0, 0.05, 1, 0.96))
     _save(fig, "precision_recall_per_type_test500")
@@ -395,7 +431,7 @@ def fig_outcome_by_type(models, f1s) -> None:
     plt = _plt()
     order = _type_order(f1s)
     kinds = list(KIND_COLORS)
-    fig, axes = plt.subplots(1, 3, figsize=(12.6, 4.8), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=sz(12.6, 4.8, 6.3, 3.0), sharey=True)
     y = np.arange(len(order))
     for ax, (label, m) in zip(axes, models.items()):
         e = m["errors"]
@@ -414,11 +450,11 @@ def fig_outcome_by_type(models, f1s) -> None:
         ax.set_title(_short_model(label))
         ax.set_xlabel("% thực thể gốc của loại đó")
     axes[0].set_yticks(y)
-    axes[0].set_yticklabels([f"{t}  (n={int(round(n))})" for t, n in zip(order, np.array([sum(next(iter(models.values()))['errors'].per_gold_type[t][k] for k in kinds) for t in order]))])
+    axes[0].set_yticklabels([f"{SHORT[t] if PAPER else t}  (n={int(round(n))})" for t, n in zip(order, np.array([sum(next(iter(models.values()))['errors'].per_gold_type[t][k] for k in kinds) for t in order]))])
     axes[0].set_ylim(-0.6, len(order) - 0.4)
     h, lab = axes[0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.02), handlelength=1.2)
-    fig.suptitle("Mỗi thực thể gốc được xử lý ra sao, theo loại (phần trăm; không gồm đoán thừa, xem ma trận nhầm lẫn)",
+    _sup(fig, "Mỗi thực thể gốc được xử lý ra sao, theo loại (phần trăm; không gồm đoán thừa, xem ma trận nhầm lẫn)",
                  x=0.01, ha="left", fontsize=9, color=INK2)
     fig.tight_layout(rect=(0, 0.05, 1, 0.96))
     _save(fig, "outcome_by_type_test500")
@@ -444,7 +480,7 @@ def fig_confusion(models, f1s) -> None:
             mat[n, types.index(t)] = e.extra_by_type.get(t, 0)
         mats[label] = mat
     vmax = max(m.max() for m in mats.values())
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 5.9), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=sz(15.0, 5.9, 6.3, 2.8), sharey=True)
     names = [SHORT[t] for t in types]
     for ax, (label, mat) in zip(axes, mats.items()):
         ax.grid(False)
@@ -454,12 +490,12 @@ def fig_confusion(models, f1s) -> None:
                 if i < n and j < n and i == j:
                     ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, hatch="////", edgecolor=GRID, lw=0))    # đường chéo = đúng, không tính
                 elif mat[i, j] >= 0.5:
-                    ax.text(j, i, f"{mat[i, j]:.0f}", ha="center", va="center", fontsize=8,
+                    ax.text(j, i, f"{mat[i, j]:.0f}", ha="center", va="center", fontsize=5.5 if PAPER else 8,
                             color="#ffffff" if mat[i, j] > vmax * 0.5 else INK)
         ax.set_xticks(range(n + 1))
-        ax.set_xticklabels(names + ["(không đoán)"], rotation=55, ha="right", fontsize=8)
+        ax.set_xticklabels(names + ["(không đoán)"], rotation=55, ha="right", fontsize=5.5 if PAPER else 8)
         ax.set_yticks(range(n + 1))
-        ax.set_yticklabels(names + ["(không có gốc)"], fontsize=8)
+        ax.set_yticklabels(names + ["(không có gốc)"], fontsize=5.5 if PAPER else 8)
         ax.axhline(n - 0.5, color=INK3, lw=0.8)
         ax.axvline(n - 0.5, color=INK3, lw=0.8)
         ax.set_title(_short_model(label))
@@ -467,7 +503,7 @@ def fig_confusion(models, f1s) -> None:
         for s in ax.spines.values():
             s.set_visible(False)
     axes[0].set_ylabel("loại GỐC")
-    fig.suptitle("Nhầm lẫn giữa các loại (số thực thể, 500 câu test; trung bình seed với BiLSTM-CRF). Cột cuối = bỏ sót, hàng cuối = đoán thừa; "
+    _sup(fig, "Nhầm lẫn giữa các loại (số thực thể, 500 câu test; trung bình seed với BiLSTM-CRF). Cột cuối = bỏ sót, hàng cuối = đoán thừa; "
                  "đường chéo gạch = đúng, không tính",
                  x=0.01, ha="left", fontsize=9, color=INK2)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
@@ -485,7 +521,7 @@ def fig_f1_vs_frequency(f1s) -> None:
     from collections import Counter
     plt = _plt()
     freq = Counter(t for _, g in load_split("train", "word") for t, _, _ in bio_spans(g))
-    fig, ax = plt.subplots(figsize=(8.0, 5.4))
+    fig, ax = plt.subplots(figsize=sz(8.0, 5.4, 6.3, 3.4))
     xs = np.array([freq[t] for t in TYPE_NAMES], dtype=float)
     for label, (color, marker, _) in MODELS.items():
         ys = np.array([f1s[label][t] for t in TYPE_NAMES])
@@ -498,7 +534,11 @@ def fig_f1_vs_frequency(f1s) -> None:
                "DATE": (-7, 6, "right"), "PATIENT_ID": (0, 11, "center"), "LOCATION": (0, 10, "center")}
     for t in TYPE_NAMES:
         dx, dy, ha = offsets[t]
-        ax.annotate(t, (freq[t], ref[t]), xytext=(dx, dy), textcoords="offset points", fontsize=7.8, color=INK2, ha=ha)
+        if PAPER and t == "GENDER":
+            dx, ha = -3, "right"
+        if PAPER and t == "AGE":
+            dx, ha = 3, "left"
+        ax.annotate(SHORT[t] if PAPER else t, (freq[t], ref[t]), xytext=(dx, dy), textcoords="offset points", fontsize=7.8, color=INK2, ha=ha)
     ax.set_xscale("log")
     ax.set_xticks([200, 500, 1000, 2000, 5000])
     ax.set_xticklabels(["200", "500", "1000", "2000", "5000"])
@@ -507,7 +547,7 @@ def fig_f1_vs_frequency(f1s) -> None:
     ax.set_ylim(0.38, 1.06)
     ax.set_xlabel("số thực thể của loại đó trong tập train (thang log)")
     ax.set_ylabel("F1 mức thực thể, 500 câu test")
-    ax.set_title("F1 theo tần suất trong tập train (nhãn loại đặt cạnh điểm BiLSTM-CRF)")
+    _title(ax, "F1 theo tần suất trong tập train (nhãn loại đặt cạnh điểm BiLSTM-CRF)")
     ax.legend(loc="lower right", handletextpad=0.3)
     fig.tight_layout()
     _save(fig, "f1_vs_train_frequency")
@@ -522,7 +562,7 @@ def fig_recall_by_length(models) -> None:
 
     def which(length: int) -> int:
         return min(length, 5) - 1
-    fig, ax = plt.subplots(figsize=(7.8, 4.6))
+    fig, ax = plt.subplots(figsize=sz(7.8, 4.6, 3.1, 2.7))
     counts = np.zeros(len(bins))
     table = ["| Mô hình | " + " | ".join(b for _, b in bins) + " |", "|---|" + "---|" * len(bins)]
     x = np.arange(len(bins))
@@ -550,7 +590,7 @@ def fig_recall_by_length(models) -> None:
     ax.set_xlim(-0.4, len(bins) - 0.6)
     ax.set_ylabel("tỉ lệ thực thể gốc đoán đúng trọn vẹn")
     ax.set_xlabel("độ dài thực thể gốc (số từ), 500 câu test")
-    ax.set_title("Thực thể càng dài càng khó đoán đúng ranh giới")
+    _title(ax, "Thực thể càng dài càng khó đoán đúng ranh giới")
     ax.legend(loc="lower left", handletextpad=0.3)
     fig.tight_layout()
     _save(fig, "recall_by_entity_length")
@@ -564,7 +604,10 @@ def fig_recall_by_length(models) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description="Vẽ biểu đồ cho báo cáo")
     p.add_argument("cmd", choices=["fetch", "plot"])
+    p.add_argument("--paper", action="store_true", help="plot: vẽ đúng kích thước in của báo cáo ACL, chỉ ghi PDF vào paper/figures/")
     args = p.parse_args()
+    global PAPER
+    PAPER = args.paper
     if args.cmd == "fetch":
         fetch()
         return
