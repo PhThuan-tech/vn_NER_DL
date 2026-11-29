@@ -17,6 +17,7 @@ Hai điều chỉnh để từ điển bớt thưa (EDA: 37% từ vựng chỉ x
       là của nhánh ký tự (character), vốn vẫn thấy chữ số thật và chữ hoa/thường nguyên bản.
 """
 import re
+import unicodedata
 from collections import Counter
 
 from src.common.data import Sentence
@@ -25,9 +26,19 @@ PAD, UNK = "<PAD>", "<UNK>"
 PAD_ID, UNK_ID = 0, 1
 
 
+def to_nfc(s: str) -> str:
+    """Đưa về dạng Unicode NFC (dấu thanh gắn liền vào chữ cái).
+
+    Vì sao cần: ~0,2-0,6% token trong PhoNER_COVID19 bị lưu ở dạng NFD (dấu tách rời), ví dụ "tuổi" thành
+    "tuo" + dấu mũ + dấu hỏi rời. Nhìn thì giống hệt nhưng là chuỗi khác: tạo từ điển riêng, không khớp PhoW2V,
+    và nhánh ký tự thấy các dấu rời như những ký tự lạ. Chuẩn hoá NFC gộp chúng lại.
+    """
+    return unicodedata.normalize("NFC", s)
+
+
 def normalize_word(word: str) -> str:
-    """Chữ thường + mọi chữ số thành "0" (dùng cho embedding mức từ, không dùng cho mức ký tự)."""
-    return re.sub(r"\d", "0", word.lower())
+    """NFC + chữ thường + mọi chữ số thành "0" (dùng cho embedding mức từ, không dùng cho mức ký tự)."""
+    return re.sub(r"\d", "0", to_nfc(word).lower())
 
 
 class Vocab:
@@ -59,6 +70,6 @@ def build_word_vocab(sentences: list[Sentence], min_freq: int = 1) -> tuple[Voca
 
 def build_char_vocab(sentences: list[Sentence], min_freq: int = 1) -> Vocab:
     """Lập từ điển ký tự từ tập train. Giữ nguyên chữ hoa/thường và chữ số (có ích để nhận ra tên riêng, mã)."""
-    freq = Counter(c for tokens, _ in sentences for w in tokens for c in w)
+    freq = Counter(c for tokens, _ in sentences for w in tokens for c in to_nfc(w))
     chars = sorted(c for c, n in freq.items() if n >= min_freq)
     return Vocab([PAD, UNK] + chars)

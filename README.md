@@ -94,7 +94,18 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 - [src/common/predictions.py](src/common/predictions.py): `save_predictions(...)` / `load_predictions(...)` lưu dự đoán của mọi mô hình theo một định dạng chung (`results/predictions/`, đã gitignore) để phân tích lỗi dùng chung được.
 - [configs/test_subset_500.json](configs/test_subset_500.json): 500 câu test cố định cho phần LLM few-shot; lấy bằng `load_test_subset(sentences)` trong `data.py`.
 - Mức token: PhoBERT dùng `word` (từ nối bằng `_`); BiLSTM-CRF có thể thử cả `word` lẫn `syllable`.
-- Kế hoạch và phân công tuần 2: [docs/PLAN_TUAN_2.md](docs/PLAN_TUAN_2.md).
+
+### Phân tích và báo cáo
+
+| Việc | Lệnh (từ thư mục gốc repo) |
+|---|---|
+| Bảng điểm từ file dự đoán (trung bình ± độ lệch chuẩn) | `python -m src.common.score table <run> ... --subset500 [--unit syllable]` |
+| Phân tích lỗi (đúng, sai biên, nhầm loại, bỏ sót, thừa) | `python -m src.common.errors <run> ... --subset500 --out reports/tables/errors.md` |
+| Số liệu cho phân tích lỗi | `python scripts/error_evidence.py` |
+| So sánh mức từ và mức âm tiết | `python scripts/compare_word_syllable.py` |
+| Hình (thêm `--paper` cho hình trong báo cáo) | `python scripts/make_figures.py fetch` rồi `plot` |
+
+Báo cáo cuối: [paper/](paper/) (mẫu ACL, tiếng Việt, biên dịch bằng LuaLaTeX). Việc cần làm: [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Kiểm thử
 
@@ -106,13 +117,19 @@ Test nằm trong `tests/`. Các test dùng dữ liệu thật sẽ tự bỏ qua
 
 ## Huấn luyện
 
-**BiLSTM-CRF** (chạy từ thư mục gốc repo; hướng dẫn đọc code ở [docs/BILSTM_CRF_HUONG_DAN.md](docs/BILSTM_CRF_HUONG_DAN.md)):
+**BiLSTM-CRF** (chạy từ thư mục gốc repo):
 
 ```bash
 python -m src.bilstm_crf.train --level word --seed 42            # baseline mức từ, không log W&B
 python -m src.bilstm_crf.train --level word --seed 42 --wandb    # có log lên W&B
 python -m src.bilstm_crf.train --overfit 32 --epochs 40 --dropout 0 --lr 0.01   # kiểm tra nhanh: học thuộc 32 câu
+python -m src.bilstm_crf.train --no-char                          # ablation: bỏ nhánh ký tự (cũng có --no-crf)
+python -m src.bilstm_crf.train --pretrained-emb data/embeddings/word2vec_vi_words_100dims.zip   # khởi tạo bằng PhoW2V
 ```
+
+Chạy cả lưới thí nghiệm (nhiều cấu hình, nhiều seed) bằng `scripts/run_bilstm_grid.ps1` (thêm `-DryRun` để chỉ in lệnh, xem hướng dẫn ở đầu file). Chấm test một lần từ checkpoint đã lưu: `python -m src.bilstm_crf.evaluate --run <tên_run> --split test`.
+
+Mỗi lần chạy mức từ mất khoảng 4-5 phút trên GPU. Tải PhoW2V (vào `data/embeddings/`, không cần giải nén; cần Git Bash): `bash scripts/download_phow2v.sh` (hoặc thêm `word` / `syllable` để tải một bản). Chi tiết cách ghép từ điển: [src/bilstm_crf/embeddings.py](src/bilstm_crf/embeddings.py).
 
 Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore).
 
@@ -154,7 +171,7 @@ F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng lo�
 .
 ├── configs/        # cấu hình thí nghiệm; labels.json = danh sách nhãn dùng chung
 ├── data/           # dữ liệu (không commit)
-├── docs/           # tài liệu nhóm (CONTRIBUTING.md, PLAN_TUAN_2.md)
+├── docs/           # tài liệu nhóm (CONTRIBUTING.md, CHECKLIST.md)
 ├── scripts/        # tải dữ liệu (.py / .sh), sinh labels.json, smoke test W&B
 ├── src/
 │   ├── bilstm_crf/ # BiLSTM-CRF
@@ -163,7 +180,8 @@ F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng lo�
 │   └── common/     # code dùng chung: đọc dữ liệu BIO (data.py), metric F1 (metrics.py)
 ├── tests/          # test cho src/common (pytest)
 ├── notebooks/      # EDA và các notebook thử nghiệm
-├── reports/        # báo cáo cuối
+├── paper/          # báo cáo cuối (ACL, LaTeX)
+├── reports/        # bảng và hình sinh ra (gitignore)
 ├── conftest.py     # để pytest import được `src` (không xoá)
 └── logs/           # log cục bộ (gitignore)
 ```
