@@ -8,7 +8,7 @@ Cập nhật 24/11/2026. Sửa file này trực tiếp rồi commit. Số thứ 
 
 Dữ liệu, metric, 500 câu test cố định; BiLSTM-CRF (3 seed, ablation, PhoW2V, chấm test); LLM Gemini k=0 và k=5 trên 500 câu; công cụ chấm điểm, phân tích lỗi, so sánh word/syllable; 9 hình và bảng cho báo cáo; khung `paper/main.tex`; chốt định dạng ACL (việc 1). Phong: code PhoBERT/XLM-R đã lên `main` (việc 18, 19, 29).
 
-Hiện trạng PhoBERT/XLM-R (W&B, 23/11): PhoBERT `seed42` val 0,9577 (batch 8); XLM-R `seed43` val 0,9471 (batch 4). **XLM-R chỉ giữ 1 run, không chạy thêm.**
+Hiện trạng PhoBERT/XLM-R (29/11, **đóng băng**): PhoBERT 3 seed cùng cấu hình batch 2 (seed 42 Thuận chạy lại trên RTX 4060, seed 43 và 44 Phong chạy trên RTX 3050): val 0,9526 ± 0,0004, test micro 0,9457 ± 0,0011, macro 0,9262 ± 0,0028; 500 câu 0,9470 ± 0,0029. XLM-R 1 seed (43): test 0,9365, macro 0,9154. Đủ file dự đoán trong `results/predictions/`; bảng 2 và các hình (thêm PhoBERT; XLM-R chỉ ở bảng vì mức âm tiết) đã cập nhật. W&B: gắn `discard` cho run seed 42 batch 8 cũ.
 
 ## Phong
 
@@ -28,8 +28,8 @@ Hiện trạng PhoBERT/XLM-R (W&B, 23/11): PhoBERT `seed42` val 0,9577 (batch 8)
 | Số | Việc | Hạn |
 |---|---|---|
 | 66 | Biên dịch thử `paper/main.tex` bằng LuaLaTeX, sửa lỗi phông, tên mục tiếng Việt, lề bảng; đếm số trang thân bài (tối đa 8) | 25/11 |
-| 69 | Kiểm tra thủ công 40 thực thể thừa của Gemini k=5: điền nhóm a (sai thật) / b (trái quy ước) / c (nhãn gốc thiếu) vào `reports/tables/audit_llm_extra.md` (tạo bằng `python scripts/audit_samples.py`, **chạy lại sẽ ghi đè**); điền tỉ lệ vào mục 5 | 01/12 |
-| 70 | Đọc 20 + 20 mẫu "Bệnh viện" nhãn LOCATION và ORGANIZATION (`reports/tables/audit_hospital.md`), ghi quy tắc quan sát được | 01/12 |
+| 69 | **Đã điền sơ bộ 29/11 (a=5, b=21, c=14), Thuận đọc duyệt lại cột Nhóm; mục 5 đã viết.** Kiểm tra thủ công 40 thực thể thừa của Gemini k=5: điền nhóm a (sai thật) / b (trái quy ước) / c (nhãn gốc thiếu) vào `reports/tables/audit_llm_extra.md` (tạo bằng `python scripts/audit_samples.py`, **chạy lại sẽ ghi đè**); điền tỉ lệ vào mục 5 | 01/12 |
+| 70 | **Xong sơ bộ 29/11 (quy tắc vai trò: luật khớp 97% trên 77% thực thể); Thuận đọc duyệt lại; mục 5 đã viết.** Đọc 20 + 20 mẫu "Bệnh viện" nhãn LOCATION và ORGANIZATION (`reports/tables/audit_hospital.md`), ghi quy tắc quan sát được | 01/12 |
 | 40, 68 | Khi có dự đoán của Phong: thêm PhoBERT/XLM-R vào bảng 2 (`python -m src.common.score table ... --subset500`), `scripts/make_figures.py` rồi vẽ lại hình (`plot --paper`), cắt cho vừa 8 trang | 02/12 |
 | 44, 46 | Hoàn thiện mục 4 (kết quả) và mục 5 (phân tích lỗi, gợi ý ở `docs/GOI_Y_PHAN_TICH_LOI.md`), điền các `\tbd` còn lại của Thuận | 02/12 |
 | 53 | Dọn repo: README có kết quả và cách tái lập, `main` chạy được `python -m pytest -q` | 05/12 |

@@ -36,9 +36,10 @@ PAPER_FIGURES = {"bilstm_learning_curves", "f1_per_type_test500", "error_structu
 
 # ---- Bảng màu (chế độ sáng, nền báo cáo)
 SURFACE, INK, INK2, INK3, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
-BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
+BLUE, ORANGE, AQUA, VIOLET = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6"
 MODELS = {   # tên hiển thị -> (màu, hình marker, tiền tố file dự đoán)
     "BiLSTM-CRF (word, 3 seed)": (BLUE, "o", "bilstm-crf-word"),
+    "PhoBERT (word, 3 seed)": (VIOLET, "^", "phobert-word"),     # XLM-R (mức âm tiết, 1 seed) chỉ có ở bảng 2: hình lỗi đều ở mức từ
     "Gemini k=5": (ORANGE, "D", "llm-k5-word"),
     "Gemini k=0": (AQUA, "s", "llm-k0-word"),
 }
@@ -234,7 +235,7 @@ def fig_per_type(f1s, support) -> None:
     ax.set_axisbelow(True)
     ax.grid(axis="y", visible=False)
     for i, (label, (color, marker, _)) in enumerate(MODELS.items()):
-        dodge = (1 - i) * 0.25          # xê dịch dọc: các mô hình có điểm gần bằng nhau (ví dụ PATIENT_ID) không che nhau
+        dodge = ((len(MODELS) - 1) / 2 - i) * 0.2          # xê dịch dọc: các mô hình có điểm gần bằng nhau (ví dụ PATIENT_ID) không che nhau
         ax.plot([f1s[label][t] for t in order], y + dodge, linestyle="none", marker=marker, ms=5 if PAPER else 7, color=color,
                 mec=SURFACE, mew=1.2, label=_short_model(label) if PAPER else label, zorder=3)
     ax.set_yticks(y)
@@ -370,7 +371,7 @@ def fig_overall(models) -> None:
     y = np.arange(len(metrics))[::-1]
     table = ["| Mô hình | Precision | Recall | micro-F1 | macro-F1 |", "|---|---|---|---|---|"]
     for i, (label, (color, marker, _)) in enumerate(MODELS.items()):
-        dodge = (1 - i) * 0.24
+        dodge = ((len(MODELS) - 1) / 2 - i) * 0.2
         means = []
         for yy, (key, avg, _) in zip(y, metrics):
             vals = np.array([s[avg][key] for s in models[label]["scores"]])
@@ -398,7 +399,7 @@ def fig_precision_recall(models, f1s) -> None:
     """Mỗi mô hình một ô: precision (rỗng) và recall (đặc) theo loại, nối bằng đoạn thẳng. Đoạn nghiêng cho biết kiểu sai chính."""
     plt = _plt()
     order = _type_order(f1s)
-    fig, axes = plt.subplots(1, 3, figsize=sz(12.6, 4.6, 6.3, 2.9), sharey=True)
+    fig, axes = plt.subplots(1, len(MODELS), figsize=sz(16.0, 4.6, 6.3, 2.9), sharey=True)
     y = np.arange(len(order))
     for ax, (label, (color, marker, _)) in zip(axes, MODELS.items()):
         pr = {k: np.array([[s["per_type"][t][k] for t in order] for s in models[label]["scores"]]).mean(axis=0)
@@ -431,7 +432,7 @@ def fig_outcome_by_type(models, f1s) -> None:
     plt = _plt()
     order = _type_order(f1s)
     kinds = list(KIND_COLORS)
-    fig, axes = plt.subplots(1, 3, figsize=sz(12.6, 4.8, 6.3, 3.0), sharey=True)
+    fig, axes = plt.subplots(1, len(MODELS), figsize=sz(16.0, 4.8, 6.3, 3.0), sharey=True)
     y = np.arange(len(order))
     for ax, (label, m) in zip(axes, models.items()):
         e = m["errors"]
@@ -448,7 +449,7 @@ def fig_outcome_by_type(models, f1s) -> None:
             left += share
         ax.set_xlim(0, 100)
         ax.set_title(_short_model(label))
-        ax.set_xlabel("% thực thể gốc của loại đó")
+        ax.set_xlabel("% của loại" if PAPER else "% thực thể gốc của loại đó")
     axes[0].set_yticks(y)
     axes[0].set_yticklabels([f"{SHORT[t] if PAPER else t}  (n={int(round(n))})" for t, n in zip(order, np.array([sum(next(iter(models.values()))['errors'].per_gold_type[t][k] for k in kinds) for t in order]))])
     axes[0].set_ylim(-0.6, len(order) - 0.4)
@@ -480,7 +481,10 @@ def fig_confusion(models, f1s) -> None:
             mat[n, types.index(t)] = e.extra_by_type.get(t, 0)
         mats[label] = mat
     vmax = max(m.max() for m in mats.values())
-    fig, axes = plt.subplots(1, 3, figsize=sz(15.0, 5.9, 6.3, 2.8), sharey=True)
+    ncol = 2 if PAPER else len(MODELS)          # bản báo cáo: lưới 2 x 2 để ma trận không quá nhỏ
+    nrow = -(-len(MODELS) // ncol)
+    fig, axes = plt.subplots(nrow, ncol, figsize=sz(19.0, 5.9, 6.3, 5.6), sharey=True, sharex=True, squeeze=False)
+    axes = axes.ravel()
     names = [SHORT[t] for t in types]
     for ax, (label, mat) in zip(axes, mats.items()):
         ax.grid(False)
@@ -499,11 +503,13 @@ def fig_confusion(models, f1s) -> None:
         ax.axhline(n - 0.5, color=INK3, lw=0.8)
         ax.axvline(n - 0.5, color=INK3, lw=0.8)
         ax.set_title(_short_model(label))
-        ax.set_xlabel("loại DỰ ĐOÁN")
+        if ax in axes[-ncol:]:
+            ax.set_xlabel("loại DỰ ĐOÁN")
         for s in ax.spines.values():
             s.set_visible(False)
-    axes[0].set_ylabel("loại GỐC")
-    _sup(fig, "Nhầm lẫn giữa các loại (số thực thể, 500 câu test; trung bình seed với BiLSTM-CRF). Cột cuối = bỏ sót, hàng cuối = đoán thừa; "
+    for ax in axes[::ncol]:
+        ax.set_ylabel("loại GỐC")
+    _sup(fig, "Nhầm lẫn giữa các loại (số thực thể, 500 câu test; trung bình các seed với BiLSTM-CRF và PhoBERT). Cột cuối = bỏ sót, hàng cuối = đoán thừa; "
                  "đường chéo gạch = đúng, không tính",
                  x=0.01, ha="left", fontsize=9, color=INK2)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
