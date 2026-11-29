@@ -9,6 +9,8 @@ from src.pretrained.dataset import PhoBERTCollator, PhoBERTDataset
 from src.pretrained.dataset import LengthGroupedBatchSampler
 from src.pretrained.train import (
     _build_parser,
+    _gpu_peak_memory_config,
+    _model_resource_config,
     _resolve_device,
     evaluate,
     train_one_epoch,
@@ -184,3 +186,53 @@ def test_forced_cuda_requires_available_cuda(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     with pytest.raises(RuntimeError, match="CUDA is unavailable"):
         _resolve_device("cuda")
+
+
+def test_model_resource_config_reports_parameter_counts_on_cpu():
+    model = TinyTokenClassifier(num_labels=3)
+
+    config = _model_resource_config(model, torch.device("cpu"))
+
+    expected_total = sum(parameter.numel() for parameter in model.parameters())
+    expected_trainable = sum(
+        parameter.numel()
+        for parameter in model.parameters()
+        if parameter.requires_grad
+    )
+    assert config["model_parameters_total"] == expected_total
+    assert config["model_parameters_trainable"] == expected_trainable
+    assert config["gpu_name"] is None
+    assert config["gpu_total_memory_gib"] is None
+    assert _gpu_peak_memory_config(torch.device("cpu")) == {}
+
+
+def test_model_resource_config_reports_gpu_memory_in_gib(monkeypatch):
+    model = TinyTokenClassifier(num_labels=3)
+    stats_reset = []
+    gib = 1024**3
+    monkeypatch.setattr(
+        torch.cuda,
+        "get_device_properties",
+        lambda device: SimpleNamespace(name="Mock GPU", total_memory=8 * gib),
+    )
+    monkeypatch.setattr(
+        torch.cuda, "reset_peak_memory_stats", lambda device: stats_reset.append(device)
+    )
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda device: 2 * gib)
+    monkeypatch.setattr(torch.cuda, "memory_reserved", lambda device: 3 * gib)
+    monkeypatch.setattr(torch.cuda, "max_memory_allocated", lambda device: 4 * gib)
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda device: 5 * gib)
+
+    device = torch.device("cuda")
+    config = _model_resource_config(model, device)
+    peak_config = _gpu_peak_memory_config(device)
+
+    assert stats_reset == [device]
+    assert config["gpu_name"] == "Mock GPU"
+    assert config["gpu_total_memory_gib"] == 8
+    assert config["gpu_memory_allocated_at_start_gib"] == 2
+    assert config["gpu_memory_reserved_at_start_gib"] == 3
+    assert peak_config == {
+        "gpu_peak_memory_allocated_gib": 4,
+        "gpu_peak_memory_reserved_gib": 5,
+    }

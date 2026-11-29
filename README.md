@@ -141,6 +141,8 @@ python -m src.pretrained.train --wandb
 
 Mặc định dùng `vinai/phobert-base-v2`, seed 42, batch size train 2, batch size validation/test 4, learning rate `3e-5`, tối đa 10 epoch và early stopping theo validation micro-F1. Các batch train được gom theo độ dài để giảm padding; thứ tự dự đoán validation được khôi phục theo thứ tự dữ liệu gốc. Bỏ `--wandb` nếu chỉ muốn chạy cục bộ; dùng `--no-fp16` để tắt mixed precision; dùng `--device cpu` để ép chạy CPU thay vì tự chọn CUDA. Chạy `python -m src.pretrained.train --help` để xem các tuỳ chọn.
 
+Khi bật W&B, config ghi số tham số tổng/trainable, tên GPU, tổng VRAM, bộ nhớ cấp phát/lưu trữ lúc bắt đầu và mức peak trong run (GiB).
+
 PhoBERT được nạp từ checkpoint `safetensors` để tránh nạp file pickle `pytorch_model.bin`.
 
 Checkpoint tốt nhất lưu trong `checkpoints/phobert-word-seed42/`; dự đoán validation lưu trong `results/predictions/phobert-word-seed42_val.jsonl`. Vòng chạy chỉ dùng train/dev; giữ test cho lần đánh giá cuối sau khi chốt cấu hình.

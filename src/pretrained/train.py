@@ -24,6 +24,55 @@ from src.pretrained.model import DEFAULT_MODEL_NAME, create_token_classifier
 from src.pretrained.predictions import decode_word_predictions
 
 
+_GIB = 1024**3
+
+
+def _model_resource_config(
+    model: torch.nn.Module, device: torch.device
+) -> dict[str, int | float | str | None]:
+    """Thông tin tham số và bộ nhớ để lưu cùng cấu hình W&B."""
+    parameters = list(model.parameters())
+    config: dict[str, int | float | str | None] = {
+        "model_parameters_total": sum(parameter.numel() for parameter in parameters),
+        "model_parameters_trainable": sum(
+            parameter.numel() for parameter in parameters if parameter.requires_grad
+        ),
+        "gpu_name": None,
+        "gpu_total_memory_gib": None,
+        "gpu_memory_allocated_at_start_gib": None,
+        "gpu_memory_reserved_at_start_gib": None,
+    }
+    if device.type == "cuda":
+        properties = torch.cuda.get_device_properties(device)
+        torch.cuda.reset_peak_memory_stats(device)
+        config.update(
+            {
+                "gpu_name": properties.name,
+                "gpu_total_memory_gib": properties.total_memory / _GIB,
+                "gpu_memory_allocated_at_start_gib": (
+                    torch.cuda.memory_allocated(device) / _GIB
+                ),
+                "gpu_memory_reserved_at_start_gib": (
+                    torch.cuda.memory_reserved(device) / _GIB
+                ),
+            }
+        )
+    return config
+
+
+def _gpu_peak_memory_config(device: torch.device) -> dict[str, float]:
+    if device.type != "cuda":
+        return {}
+    return {
+        "gpu_peak_memory_allocated_gib": (
+            torch.cuda.max_memory_allocated(device) / _GIB
+        ),
+        "gpu_peak_memory_reserved_gib": (
+            torch.cuda.max_memory_reserved(device) / _GIB
+        ),
+    }
+
+
 def _model_inputs(batch: PhoBERTBatch, device: torch.device) -> dict[str, torch.Tensor]:
     return {
         key: batch[key].to(device)
@@ -275,6 +324,7 @@ def main() -> None:
         import wandb
 
         load_dotenv()
+        resource_config = _model_resource_config(model, device)
         wandb_run = wandb.init(
             project=os.getenv("WANDB_PROJECT", "vi-ner-phoner"),
             entity=os.getenv("WANDB_ENTITY") or None,
@@ -290,6 +340,7 @@ def main() -> None:
                 "learning_rate": args.learning_rate,
                 "patience": args.patience,
                 "fp16": use_fp16,
+                **resource_config,
             },
             tags=[model_short_name, args.level],
         )
@@ -417,7 +468,13 @@ def main() -> None:
         if wandb_run is not None:
             import wandb
 
-            wandb.finish()
+            try:
+                wandb_run.config.update(
+                    _gpu_peak_memory_config(device),
+                    allow_val_change=True,
+                )
+            finally:
+                wandb.finish()
 
 
 if __name__ == "__main__":
