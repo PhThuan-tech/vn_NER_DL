@@ -24,6 +24,55 @@ from src.pretrained.model import DEFAULT_MODEL_NAME, create_token_classifier
 from src.pretrained.predictions import decode_word_predictions
 
 
+_GIB = 1024**3
+
+
+def _model_resource_config(
+    model: torch.nn.Module, device: torch.device
+) -> dict[str, int | float | str | None]:
+    """Thông tin tham số và bộ nhớ để lưu cùng cấu hình W&B."""
+    parameters = list(model.parameters())
+    config: dict[str, int | float | str | None] = {
+        "model_parameters_total": sum(parameter.numel() for parameter in parameters),
+        "model_parameters_trainable": sum(
+            parameter.numel() for parameter in parameters if parameter.requires_grad
+        ),
+        "gpu_name": None,
+        "gpu_total_memory_gib": None,
+        "gpu_memory_allocated_at_start_gib": None,
+        "gpu_memory_reserved_at_start_gib": None,
+    }
+    if device.type == "cuda":
+        properties = torch.cuda.get_device_properties(device)
+        torch.cuda.reset_peak_memory_stats(device)
+        config.update(
+            {
+                "gpu_name": properties.name,
+                "gpu_total_memory_gib": properties.total_memory / _GIB,
+                "gpu_memory_allocated_at_start_gib": (
+                    torch.cuda.memory_allocated(device) / _GIB
+                ),
+                "gpu_memory_reserved_at_start_gib": (
+                    torch.cuda.memory_reserved(device) / _GIB
+                ),
+            }
+        )
+    return config
+
+
+def _gpu_peak_memory_config(device: torch.device) -> dict[str, float]:
+    if device.type != "cuda":
+        return {}
+    return {
+        "gpu_peak_memory_allocated_gib": (
+            torch.cuda.max_memory_allocated(device) / _GIB
+        ),
+        "gpu_peak_memory_reserved_gib": (
+            torch.cuda.max_memory_reserved(device) / _GIB
+        ),
+    }
+
+
 def _model_inputs(batch: PhoBERTBatch, device: torch.device) -> dict[str, torch.Tensor]:
     return {
         key: batch[key].to(device)
@@ -237,7 +286,7 @@ def main() -> None:
     label_list, label2id, id2label = load_labels()
     entity_types = [label[2:] for label in label_list if label.startswith("B-")]
 
-    print(f"Thiết bị: {device}; fp16: {use_fp16}")
+    print(f"Device: {device}; fp16: {use_fp16}")
     tokenizer = AutoTokenizer.from_pretrained(args.model_name, use_fast=False)
     collator = PhoBERTCollator(pad_token_id=tokenizer.pad_token_id)
     train_sentences = load_split("train", args.level)
@@ -275,6 +324,7 @@ def main() -> None:
         import wandb
 
         load_dotenv()
+        resource_config = _model_resource_config(model, device)
         wandb_run = wandb.init(
             project=os.getenv("WANDB_PROJECT", "vi-ner-phoner"),
             entity=os.getenv("WANDB_ENTITY") or None,
@@ -290,6 +340,7 @@ def main() -> None:
                 "learning_rate": args.learning_rate,
                 "patience": args.patience,
                 "fp16": use_fp16,
+                **resource_config,
             },
             tags=[model_short_name, args.level],
         )
@@ -352,11 +403,11 @@ def main() -> None:
                     },
                 )
                 save_predictions(predictions_path, dev_sentences, predictions)
-                print(f"Đã lưu checkpoint tốt nhất tại {checkpoint_dir}")
+                print(f"Saved best checkpoint to {checkpoint_dir}")
             else:
                 epochs_without_improvement += 1
                 if epochs_without_improvement >= args.patience:
-                    print(f"Early stopping sau {epoch} epoch.")
+                    print(f"Early stopping after {epoch} epochs.")
                     break
 
         if wandb_run is not None:
@@ -398,9 +449,9 @@ def main() -> None:
                 args.predictions_dir / f"{run_name}_test.jsonl"
             )
             save_predictions(test_predictions_path, test_sentences, test_predictions)
-            print("\nKết quả test cuối (chỉ chạy một lần):")
+            print("\nFinal test results (run once):")
             print(format_report(test_metrics))
-            print(f"Dự đoán test: {test_predictions_path}")
+            print(f"Test predictions: {test_predictions_path}")
             if wandb_run is not None:
                 import wandb
 
@@ -409,15 +460,21 @@ def main() -> None:
                     step=max(epoch_seconds and len(epoch_seconds), 1),
                 )
         print(
-            f"\nKết quả tốt nhất: epoch={best_epoch}, "
+            f"\nBest result: epoch={best_epoch}, "
             f"val micro-F1={best_f1:.4f}\n"
-            f"Dự đoán validation: {predictions_path}"
+            f"Validation predictions: {predictions_path}"
         )
     finally:
         if wandb_run is not None:
             import wandb
 
-            wandb.finish()
+            try:
+                wandb_run.config.update(
+                    _gpu_peak_memory_config(device),
+                    allow_val_change=True,
+                )
+            finally:
+                wandb.finish()
 
 
 if __name__ == "__main__":

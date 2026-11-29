@@ -14,12 +14,12 @@ Hiện trạng PhoBERT/XLM-R (W&B, 23/11): PhoBERT `seed42` val 0,9577 (batch 8)
 
 | Số | Việc | Hạn |
 |---|---|---|
-| 62 | `git merge main` vào `feat/pretrained`; kiểm tra file dự đoán đọc được: `python -m src.common.score table phobert-word xlmr-syllable --split val` | 25/11 |
-| 60 | Dọn W&B: gắn tag `final` cho run chính; run lỗi, trùng tên thì gắn `discard` hoặc xoá | 25/11 |
-| 59 | PhoBERT: chốt một cấu hình (đề xuất batch 8 theo run 18/11), chạy đủ seed 42, 43, 44 cùng cấu hình; sửa README cho khớp | 28/11 |
-| 61 | Chấm test **đúng một lần mỗi run** từ checkpoint (thêm chế độ chỉ chấm, bắt buộc với XLM-R); lưu `<run>_val.jsonl` và `<run>_test.jsonl` (đủ 3000 câu) vào `results/predictions/` | 29/11 |
-| 28 | Kiểm tra token Unicode NFD với tokenizer (chuẩn hoá NFC, giữ nguyên số token); ghi phát hiện | 29/11 |
-| 38 | Ghi số tham số và bộ nhớ GPU vào config W&B | 29/11 |
+| 62 | **Xong:** `git merge main` vào `feat/pretrained`; kiểm tra file dự đoán đọc được: `python -m src.common.score table phobert-word xlmr-syllable --split val` | 25/11 |
+| 60 | **Xong:** Dọn W&B: gắn tag `final` cho run chính; run lỗi, trùng tên thì gắn `discard` hoặc xoá | 25/11 |
+| 59 | **Xong:** PhoBERT: chốt một cấu hình (đề xuất batch 8 theo run 18/11), chạy đủ seed 42, 43, 44 cùng cấu hình; sửa README cho khớp | 28/11 |
+| 61 | **Xong:** Chấm test **đúng một lần mỗi run** từ checkpoint (thêm chế độ chỉ chấm, bắt buộc với XLM-R); lưu `<run>_val.jsonl` và `<run>_test.jsonl` (đủ 3000 câu) vào `results/predictions/` | 29/11 |
+| 28 | **Xong:** kiểm tra tokenizer trên train/dev/test. NFC giữ nguyên 274.472 token word và 347.220 token syllable; có 1.052 token NFD (0,383% word; 0,303% syllable). Số subword thay đổi: PhoBERT 288.131 → 285.560 (cả 1.052 token NFD đổi segmentation); XLM-R 410.400 → 410.287 (48 token NFD đổi segmentation). Vì vậy chuẩn hoá theo từng token không đổi số token/nhãn gốc, nhưng có thể đổi số subword đầu vào. | 29/11 |
+| 38 | **Xong:** khi chạy train với `--wandb`, config lưu tổng/trainable parameters, GPU name/tổng VRAM, bộ nhớ allocated/reserved lúc bắt đầu và peak allocated/reserved (GiB) khi kết thúc run | 29/11 |
 | 34, 47 | Viết thẳng vào `paper/main.tex`: mục 3.2 (phương pháp), mục 2 (đoạn NFD), bảng 2 và 4 (số PhoBERT/XLM-R), phụ lục D (siêu tham số) | 02/12 |
 | 43 | Tự phân tích lỗi PhoBERT/XLM-R: `python -m src.common.errors phobert-word xlmr-syllable --subset500 --out reports/tables/errors_pretrained.md`; viết một đoạn vào mục 5 | 01/12 |
 

@@ -141,9 +141,25 @@ python -m src.pretrained.train --wandb
 
 Mặc định dùng `vinai/phobert-base-v2`, seed 42, batch size train 2, batch size validation/test 4, learning rate `3e-5`, tối đa 10 epoch và early stopping theo validation micro-F1. Các batch train được gom theo độ dài để giảm padding; thứ tự dự đoán validation được khôi phục theo thứ tự dữ liệu gốc. Bỏ `--wandb` nếu chỉ muốn chạy cục bộ; dùng `--no-fp16` để tắt mixed precision; dùng `--device cpu` để ép chạy CPU thay vì tự chọn CUDA. Chạy `python -m src.pretrained.train --help` để xem các tuỳ chọn.
 
+Khi bật W&B, config ghi số tham số tổng/trainable, tên GPU, tổng VRAM, bộ nhớ cấp phát/lưu trữ lúc bắt đầu và mức peak trong run (GiB).
+
 PhoBERT được nạp từ checkpoint `safetensors` để tránh nạp file pickle `pytorch_model.bin`.
 
 Checkpoint tốt nhất lưu trong `checkpoints/phobert-word-seed42/`; dự đoán validation lưu trong `results/predictions/phobert-word-seed42_val.jsonl`. Vòng chạy chỉ dùng train/dev; giữ test cho lần đánh giá cuối sau khi chốt cấu hình.
+
+Để chấm test từ các checkpoint PhoBERT đã có mà không huấn luyện lại, chạy:
+
+```bash
+python -m src.pretrained.evaluate --wandb --device cuda --seeds 42 43 44
+```
+
+Đối với XLM-R syllable-level, chỉ định model và các seed đã train (batch đánh giá 2 để giảm VRAM):
+
+```bash
+python -m src.pretrained.evaluate --model xlmr --wandb --device cuda --eval-batch-size 2 --seeds 42 43
+```
+
+Hai lệnh chỉ chạy inference test, lưu dự đoán trong `results/predictions/` và metric trong `results/evaluations/`. Nếu đầu ra test của bất kỳ seed nào đã tồn tại, lệnh sẽ dừng để tránh chấm lặp hoặc ghi đè. Có thể bỏ `--seeds` để tự tìm các checkpoint sẵn có của model được chọn.
 
 XLM-R và LLM: đang cập nhật.
 
