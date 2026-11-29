@@ -237,7 +237,7 @@ def main() -> None:
     label_list, label2id, id2label = load_labels()
     entity_types = [label[2:] for label in label_list if label.startswith("B-")]
 
-    print(f"Thiết bị: {device}; fp16: {use_fp16}")
+    print(f"Device: {device}; fp16: {use_fp16}")
     tokenizer = AutoTokenizer.from_pretrained(args.model_name, use_fast=False)
     collator = PhoBERTCollator(pad_token_id=tokenizer.pad_token_id)
     train_sentences = load_split("train", args.level)
@@ -352,11 +352,11 @@ def main() -> None:
                     },
                 )
                 save_predictions(predictions_path, dev_sentences, predictions)
-                print(f"Đã lưu checkpoint tốt nhất tại {checkpoint_dir}")
+                print(f"Saved best checkpoint to {checkpoint_dir}")
             else:
                 epochs_without_improvement += 1
                 if epochs_without_improvement >= args.patience:
-                    print(f"Early stopping sau {epoch} epoch.")
+                    print(f"Early stopping after {epoch} epochs.")
                     break
 
         if wandb_run is not None:
@@ -398,9 +398,9 @@ def main() -> None:
                 args.predictions_dir / f"{run_name}_test.jsonl"
             )
             save_predictions(test_predictions_path, test_sentences, test_predictions)
-            print("\nKết quả test cuối (chỉ chạy một lần):")
+            print("\nFinal test results (run once):")
             print(format_report(test_metrics))
-            print(f"Dự đoán test: {test_predictions_path}")
+            print(f"Test predictions: {test_predictions_path}")
             if wandb_run is not None:
                 import wandb
 
@@ -409,9 +409,9 @@ def main() -> None:
                     step=max(epoch_seconds and len(epoch_seconds), 1),
                 )
         print(
-            f"\nKết quả tốt nhất: epoch={best_epoch}, "
+            f"\nBest result: epoch={best_epoch}, "
             f"val micro-F1={best_f1:.4f}\n"
-            f"Dự đoán validation: {predictions_path}"
+            f"Validation predictions: {predictions_path}"
         )
     finally:
         if wandb_run is not None:
