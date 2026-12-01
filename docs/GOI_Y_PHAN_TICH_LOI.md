@@ -21,7 +21,7 @@ Mỗi đoạn theo mẫu: **nêu luận điểm bằng một câu, dẫn số, d
 
 - **Luận điểm:** BiLSTM-CRF sai bằng cách **bỏ sót**, Gemini sai bằng cách **đoán thừa**.
 - **Số:** bỏ sót 77 / 31 / 27 và thừa 32 / 190 / 218 (BiLSTM-CRF / Gemini k=5 / k=0, trên 2.068 thực thể gốc). Precision 0,945 so với 0,857 và 0,836; recall 0,925 so với 0,930 và 0,922.
-- **Hình:** `error_structure_test500` (ô trái), `overall_comparison_test500`.
+- **Hình:** `error_structure_test500` (ô trái), `precision_recall_per_type_test500`.
 - **Giải thích gợi ý:** BiLSTM-CRF học đúng quy ước gán nhãn của bộ dữ liệu từ 15.767 thực thể nên ít đoán bừa, nhưng bỏ sót những thực thể hiếm. Gemini hiểu ngôn ngữ tốt nên bắt gần hết thực thể (recall cao), nhưng không biết **quy ước chọn lọc** của bộ dữ liệu nên gán nhãn cả những thứ mà bộ dữ liệu không gán. Few-shot với 5 ví dụ giúp ít (thừa 218 xuống 190), vì quy ước quá nhiều để nêu trong 5 ví dụ.
 
 ### 5.2. Theo loại: loại nào khó, và khó vì lý do gì

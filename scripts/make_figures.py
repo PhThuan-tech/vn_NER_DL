@@ -30,9 +30,8 @@ DATA_FILE = ROOT / "results" / "figures_data" / "wandb_runs.json"
 FIG_DIR = ROOT / "reports" / "figures"
 TABLE_DIR = ROOT / "reports" / "tables"
 PAPER_FIG_DIR = ROOT / "paper" / "figures"       # báo cáo ACL (LaTeX) lấy hình ở đây; thư mục này hiện bị .gitignore
-PAPER_FIGURES = {"bilstm_learning_curves", "f1_per_type_test500", "error_structure_test500", "bilstm_ablation_val",
-                 "precision_recall_per_type_test500", "outcome_by_type_test500", "confusion_types_test500",
-                 "f1_vs_train_frequency", "recall_by_entity_length"}
+PAPER_FIGURES = {"f1_per_type_test500", "error_structure_test500",            # thân bài
+                 "val_curves_all_models", "recall_by_entity_length"}           # phụ lục C
 
 # ---- Bảng màu (chế độ sáng, nền báo cáo)
 SURFACE, INK, INK2, INK3, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e1"
@@ -75,10 +74,12 @@ def fetch() -> None:
     load_dotenv(ROOT / ".env", override=True)
     api = wandb.Api(timeout=120)
     path = f"{os.getenv('WANDB_ENTITY')}/{os.getenv('WANDB_PROJECT', 'vi-ner-phoner')}"
-    keep = ("epoch", "train/loss", "val/loss", "train/f1_micro", "val/f1_micro", "val/f1_macro", "epoch_time_s")
+    keep = ("epoch", "train/loss", "val/loss", "train/f1_micro", "val/f1_micro", "val/f1_macro", "epoch_time_s", "epoch_seconds")
     runs = []
     for r in api.runs(path, order="+created_at"):
-        if r.state != "finished" or not r.name.startswith("bilstm-crf-") or not ({"final", "grid1"} & set(r.tags)):
+        bilstm = r.name.startswith("bilstm-crf-") and {"final", "grid1"} & set(r.tags)
+        pretrained = r.name.startswith(("phobert-", "xlmr-")) and "final" in r.tags and "test-evaluation" not in r.tags
+        if r.state != "finished" or not (bilstm or pretrained):
             continue
         hist = r.history(samples=1000, pandas=False)
         runs.append({
@@ -132,8 +133,7 @@ def _save(fig, name: str) -> None:
             print(f"  paper/figures/{name}.pdf")
         return
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    for ext in ("png", "svg", "pdf"):
-        fig.savefig(FIG_DIR / f"{name}.{ext}", dpi=200, bbox_inches="tight")
+    fig.savefig(FIG_DIR / f"{name}.png", dpi=200, bbox_inches="tight")     # bản xem nhanh; PDF cho báo cáo nằm ở paper/figures/
     print(f"  reports/figures/{name}.png")
 
 
@@ -194,6 +194,39 @@ def fig_learning_curves() -> None:
     _save(fig, "bilstm_learning_curves")
     plt.close(fig)
 
+
+def fig_val_curves_all_models() -> None:
+    """Val micro-F1 sau mỗi epoch theo thời gian huấn luyện cộng dồn (phút, thang log), mọi run tag final của ba mô hình
+    huấn luyện: mỗi đường một seed, chấm = epoch tốt nhất (checkpoint được chấm test)."""
+    plt = _plt()
+    groups = [("BiLSTM-CRF (từ, 3 seed)", "bilstm-crf-word", BLUE, "o"), ("PhoBERT (từ, 3 seed)", "phobert-word", VIOLET, "^"),
+              ("XLM-R (âm tiết, 1 seed)", "xlmr-syllable", INK2, "s")]
+    fig, ax = plt.subplots(figsize=sz(7.6, 4.8, 3.1, 3.0))
+    for label, name, color, marker in groups:
+        runs = load_runs("final", name)
+        if not runs:
+            raise SystemExit(f"Thiếu run W&B tag final cho {name}: chạy lại python scripts/make_figures.py fetch")
+        for i, r in enumerate(runs):
+            f1 = np.array([row.get("val/f1_micro") or np.nan for row in r["history"]])
+            sec = np.array([row.get("epoch_seconds") or row.get("epoch_time_s") or np.nan for row in r["history"]])
+            minutes = np.nancumsum(sec) / 60
+            k = int(np.nanargmax(f1))
+            ax.plot(minutes, f1, color=color, lw=0.9, alpha=0.75, marker=marker, ms=2 if PAPER else 3, mew=0,
+                    label=label if i == 0 else None)
+            ax.plot([minutes[k]], [f1[k]], marker=marker, ms=5 if PAPER else 7, color=color, mec=SURFACE, mew=0.8, ls="none", zorder=4)
+            if name == "phobert-word" and np.nanmin(f1) < 0.9:
+                j = int(np.nanargmin(f1))
+                ax.annotate(f"seed {r['name'].split('seed')[1][:2]}, epoch {j + 1}", (minutes[j], f1[j]), xytext=(-4, 0),
+                            textcoords="offset points", ha="right", va="center", fontsize=6 if PAPER else 8, color=INK2)
+    ax.set_xscale("log")
+    ax.set_xlabel("thời gian huấn luyện cộng dồn (phút, thang log)")
+    ax.set_ylabel("val micro-F1")
+    ax.set_ylim(0.82, 0.96)
+    _title(ax, "Val micro-F1 sau mỗi epoch theo thời gian huấn luyện (chấm lớn = epoch tốt nhất)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1 if PAPER else 3, handlelength=1.4)
+    fig.tight_layout()
+    _save(fig, "val_curves_all_models")
+    plt.close(fig)
 
 # ======================================================================================
 # 4. Hình 2 và 3: F1 theo loại, cơ cấu lỗi (500 câu test cố định)
@@ -359,40 +392,6 @@ def _type_order(f1s) -> list[str]:
 
 def _short_model(label: str) -> str:
     return label.replace(" (word, 3 seed)", "")
-
-
-def fig_overall(models) -> None:
-    """Precision, recall, micro-F1, macro-F1 của từng mô hình: chấm rỗng = từng seed, chấm đặc = trung bình."""
-    plt = _plt()
-    metrics = [("precision", "micro", "Precision"), ("recall", "micro", "Recall"), ("f1", "micro", "micro-F1"), ("f1", "macro", "macro-F1")]
-    fig, ax = plt.subplots(figsize=(7.6, 4.3))
-    ax.set_axisbelow(True)
-    ax.grid(axis="y", visible=False)
-    y = np.arange(len(metrics))[::-1]
-    table = ["| Mô hình | Precision | Recall | micro-F1 | macro-F1 |", "|---|---|---|---|---|"]
-    for i, (label, (color, marker, _)) in enumerate(MODELS.items()):
-        dodge = ((len(MODELS) - 1) / 2 - i) * 0.2
-        means = []
-        for yy, (key, avg, _) in zip(y, metrics):
-            vals = np.array([s[avg][key] for s in models[label]["scores"]])
-            means.append(vals.mean())
-            ax.plot(vals, [yy + dodge] * len(vals), linestyle="none", marker=marker, ms=5, mfc=SURFACE, mec=color, mew=1.2, zorder=3)
-            ax.plot([vals.mean()], [yy + dodge], linestyle="none", marker=marker, ms=8, color=color, mec=SURFACE, mew=1.2,
-                    zorder=4, label=label if yy == y[0] else None)
-            ax.annotate(f"{vals.mean():.3f}", (vals.mean(), yy + dodge), xytext=(13, -3), textcoords="offset points", fontsize=7.8, color=INK2)
-        table.append(f"| {_short_model(label)} | " + " | ".join(f"{m:.4f}" for m in means) + " |")
-    ax.set_yticks(y)
-    ax.set_yticklabels([m[2] for m in metrics])
-    ax.set_ylim(-0.6, len(metrics) - 0.4)
-    ax.set_xlim(0.78, 1.0)
-    ax.set_xlabel("điểm mức thực thể, 500 câu test cố định (chấm đặc = trung bình; chấm rỗng = từng seed)")
-    _title(ax, "Tổng quan: LLM thu hồi tốt nhưng đoán thừa nhiều (precision thấp)")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, handletextpad=0.3)
-    fig.tight_layout()
-    _save(fig, "overall_comparison_test500")
-    plt.close(fig)
-    TABLE_DIR.mkdir(parents=True, exist_ok=True)
-    (TABLE_DIR / "overall_comparison_test500.md").write_text("\n".join(table) + "\n", encoding="utf-8")
 
 
 def fig_precision_recall(models, f1s) -> None:
@@ -621,12 +620,12 @@ def main() -> None:
         raise SystemExit(f"Chưa có {DATA_FILE}. Chạy trước: python scripts/make_figures.py fetch")
     print("Đang vẽ:")
     fig_learning_curves()
+    fig_val_curves_all_models()
     models = load_models()
     f1s, errs, support = _per_type_and_errors(models)
     fig_per_type(f1s, support)
     fig_errors(errs)
     fig_ablation()
-    fig_overall(models)
     fig_precision_recall(models, f1s)
     fig_outcome_by_type(models, f1s)
     fig_confusion(models, f1s)
