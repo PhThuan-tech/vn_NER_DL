@@ -15,3 +15,7 @@ scikit-learn>=1.4
 python-dotenv>=1.0
 pytest>=8.0
 google-genai>=1.0
+
+# Demo cục bộ (scripts/demo.py)
+gradio>=6.0
+pyvi>=0.1.1

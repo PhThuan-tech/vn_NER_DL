@@ -167,6 +167,24 @@ XLM-R và LLM: đang cập nhật.
 
 F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng loại). Chọn checkpoint theo val micro-F1; chỉ chấm test một lần ở cuối (`--eval-test`). Phần còn lại đang cập nhật.
 
+## Demo cục bộ
+
+```bash
+pip install -r requirements.txt      # thêm gradio, pyvi
+python scripts/demo.py               # mở http://127.0.0.1:7860
+```
+
+| Tab | Nội dung | Cần gì |
+|---|---|---|
+| Ví dụ từ tập test | Nhãn gốc và dự đoán đã lưu của BiLSTM-CRF, PhoBERT, XLM-R, Gemini k=5/k=0; tô màu theo loại hoặc theo đúng/sai (đúng, nhầm loại, sai ranh giới, thừa, bỏ sót). Có 8 câu chọn sẵn minh hoạ các kiểu lỗi trong báo cáo. | `data/`, `results/predictions/*_test.jsonl` |
+| Nhập câu mới | Chạy trực tiếp các checkpoint trên máy, hiện thời gian mỗi câu. Không có nhãn gốc nên không chấm đúng/sai. | `checkpoints/bilstm-crf-{word,syllable}-seed42.pt`, `checkpoints/phobert-word-seed42/`, `checkpoints/xlmr-syllable-seed43/` (tokenizer gốc `xlm-roberta-base` tải một lần từ Hugging Face) |
+| Kết quả thực nghiệm | Bảng F1 tính lại từ file dự đoán, tách riêng toàn bộ test và 500 câu cố định. | `results/predictions/` |
+
+- Không cần Internet hay khoá API: Gemini chỉ dùng dự đoán đã lưu (500 câu test).
+- Thiếu checkpoint hoặc file dự đoán nào thì chỉ phần đó báo "không có", phần còn lại vẫn chạy. `python scripts/demo.py --no-live` bỏ qua nạp mô hình.
+- Câu mới được tách từ bằng `pyvi`, khác công cụ tách từ của bộ dữ liệu, nên kết quả có thể lệch đôi chút. Gõ sẵn `_` (ví dụ `Bệnh_viện Chợ_Rẫy`) để tự chỉ định từ ghép.
+- Lỗi thường gặp: cổng 7860 bận thì thêm `--port 7861`; GPU hết bộ nhớ thì thêm `--device cpu` (mỗi câu vẫn dưới 1 giây); `--debug` hiện chi tiết lỗi.
+
 ## Cấu trúc thư mục
 
 ```
