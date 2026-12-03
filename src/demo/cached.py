@@ -105,3 +105,32 @@ def results_markdown() -> str:
         "Nhiều lần chạy: trung bình ± độ lệch chuẩn mẫu. Mỗi mô hình chấm ở mức token của chính nó "
         "(mức từ hoặc mức âm tiết), giống bảng 2 của báo cáo.",
     ])
+
+
+# ------------------------------------------------------------------ danh sách câu có lỗi
+_SHORT = {"bilstm-crf-word-seed42": "BiLSTM từ", "bilstm-crf-syllable-seed42": "BiLSTM âm tiết", "phobert-word-seed42": "PhoBERT",
+          "xlmr-syllable-seed43": "XLM-R", "llm-k5-word-seed42": "Gemini k=5", "llm-k0-word-seed42": "Gemini k=0"}
+
+
+def error_examples(data: CachedData) -> list[tuple[int, str]]:
+    """Mọi câu trong 500 câu test cố định mà ít nhất một mô hình sai, kèm số lỗi từng mô hình.
+
+    Các ví dụ chọn sẵn (EXAMPLES) đứng đầu danh sách, còn lại theo chỉ số câu tăng dần.
+    """
+    from src.demo.render import classify          # tránh vòng import khi render cần cached trong tương lai
+
+    curated = dict(EXAMPLES)
+    rest = []
+    for idx in sorted(data.subset):
+        parts = []
+        for m in CACHED_MODELS:
+            row, _ = data.prediction(m.run, idx)
+            if row is None:
+                continue
+            ents, missed = classify(row["gold"], row["pred"])
+            n = sum(st != "đúng" for _, st in ents) + len(missed)
+            if n:
+                parts.append(f"{_SHORT[m.run]} {n}")
+        if parts and idx not in curated:
+            rest.append((idx, "lỗi: " + ", ".join(parts)))
+    return list(EXAMPLES) + rest

@@ -14,18 +14,15 @@ from src.common.errors import classify_sentence
 
 Span = tuple[str, int, int]          # (loại, token đầu, token cuối không gồm)
 
-TYPE_COLORS = {
-    "PATIENT_ID": "#cfe3fb", "NAME": "#f9d3e6", "AGE": "#fde6b8", "GENDER": "#e6dcfb", "JOB": "#c9f0e1",
-    "LOCATION": "#d6ecc6", "ORGANIZATION": "#fbd9c4", "DATE": "#d2eef3", "SYMPTOM_AND_DISEASE": "#f6c9c9",
-    "TRANSPORTATION": "#e3e1d9",
-}
-STATUS_COLORS = {"đúng": "#bfe9cf", "nhầm loại": "#ddd2fb", "sai biên": "#cfe0fb", "thừa": "#f7c4c4"}
+ENTITY_COLOR = "#fdf1c7"                 # chế độ theo loại: một màu, loại thực thể ghi trong nhãn nhỏ
+OK_COLOR, ERR_COLOR = "#d9f0df", "#f8d9d9"
+STATUS_COLORS = {"đúng": OK_COLOR, "nhầm loại": ERR_COLOR, "sai biên": ERR_COLOR, "thừa": ERR_COLOR}
 MISSED_COLOR = "#e8890c"
 STATUS_LABEL = {"đúng": "đúng", "nhầm loại": "nhầm loại", "sai biên": "sai ranh giới", "thừa": "thừa (FP)",
                 "bỏ sót": "bỏ sót (FN)"}
 
-_BOX = ("background:#ffffff;color:#1b1b1b;border:1px solid #e2e1dc;border-radius:8px;padding:10px 12px;"
-        "line-height:2.3;font-size:15px")
+_BOX = ("background:#ffffff;color:#1b1b1b;border:1px solid #e5e5e5;border-radius:6px;padding:6px 10px;"
+        "line-height:2.1;font-size:15px")
 
 
 def _overlaps(a: Span, b: Span) -> bool:
@@ -67,15 +64,15 @@ def render(text: str, token_spans: list[tuple[int, int]], entities: list[tuple[S
     for span, st in entities:
         a, b = _char_range(span, token_spans)
         if color_by == "status" and st:
-            bg, border = STATUS_COLORS[st], "1px solid #00000022"
+            bg, border = STATUS_COLORS[st], "1px solid #00000018"
             tag = f"{span[0]} · {STATUS_LABEL[st]}"
         else:
-            bg, border = TYPE_COLORS.get(span[0], "#eeeeee"), "1px solid #00000022"
+            bg, border = ENTITY_COLOR, "1px solid #00000018"
             tag = span[0]
         marks.append((a, b, bg, border, tag))
     for span in missed or []:
         a, b = _char_range(span, token_spans)
-        marks.append((a, b, "#fff4e5", f"2px dashed {MISSED_COLOR}", f"{span[0]} · {STATUS_LABEL['bỏ sót']}"))
+        marks.append((a, b, "#ffffff", f"1.5px dashed {MISSED_COLOR}", f"{span[0]} · {STATUS_LABEL['bỏ sót']}"))
     marks.sort()
     out, pos = [], 0
     for a, b, bg, border, tag in marks:
@@ -83,8 +80,8 @@ def render(text: str, token_spans: list[tuple[int, int]], entities: list[tuple[S
             continue
         out.append(html.escape(text[pos:a]))
         out.append(f'<span style="background:{bg};border:{border};border-radius:5px;padding:2px 4px;margin:0 1px">'
-                   f'{html.escape(text[a:b])}<sub style="font-size:10px;color:#444;margin-left:4px;'
-                   f'font-family:monospace">{html.escape(tag)}</sub></span>')
+                   f'{html.escape(text[a:b])}<sub style="font-size:10px;color:#555;margin-left:4px">'
+                   f'{html.escape(tag)}</sub></span>')
         pos = b
     out.append(html.escape(text[pos:]))
     return f'<div style="{_BOX}">{"".join(out)}</div>'
@@ -113,12 +110,13 @@ def entity_table(text: str, token_spans: list[tuple[int, int]], entities: list[t
 
 
 def legend(color_by: str) -> str:
-    if color_by == "status":
-        items = [(STATUS_COLORS[k], "1px solid #00000022", STATUS_LABEL[k]) for k in ("đúng", "nhầm loại", "sai biên", "thừa")]
-        items.append(("#fff4e5", f"2px dashed {MISSED_COLOR}", STATUS_LABEL["bỏ sót"]))
-    else:
-        items = [(c, "1px solid #00000022", t) for t, c in TYPE_COLORS.items()]
-    chips = "".join(f'<span style="background:{bg};border:{bd};border-radius:5px;padding:2px 6px;margin:2px 4px 2px 0;'
+    """Chú thích màu; chế độ theo loại không cần vì loại ghi ngay cạnh mỗi thực thể."""
+    if color_by != "status":
+        return ""
+    items = [(OK_COLOR, "1px solid #00000018", "đúng"),
+             (ERR_COLOR, "1px solid #00000018", "sai (nhầm loại / sai ranh giới / thừa)"),
+             ("#ffffff", f"1.5px dashed {MISSED_COLOR}", "bỏ sót")]
+    chips = "".join(f'<span style="background:{bg};border:{bd};border-radius:4px;padding:1px 6px;margin:0 6px 0 0;'
                     f'display:inline-block;font-size:12px;color:#1b1b1b">{html.escape(lbl)}</span>'
                     for bg, bd, lbl in items)
-    return f'<div style="line-height:2">{chips}</div>'
+    return f'<div style="margin:4px 0 6px">{chips}</div>'
