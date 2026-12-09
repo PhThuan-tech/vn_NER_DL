@@ -44,7 +44,8 @@ class NERDataset(Dataset):
 
         Vì sao thay từ hiếm bằng <UNK> lúc huấn luyện? Từ điển lập từ train nên <UNK> chưa bao giờ xuất hiện
         trong train, vậy embedding của <UNK> sẽ không được học gì. Nhưng ở dev/test lại có nhiều từ lạ
-        (EDA: 7,7% token thuộc thực thể ở test không có trong từ điển). Cách chữa của Lample et al. 2016:
+        (EDA, tính trên từ gốc: 7,7% token thuộc thực thể ở test không có trong từ điển;
+        sau khi chuẩn hoá còn 4,9%). Cách chữa của Lample et al. 2016:
         thỉnh thoảng (xác suất unk_prob) coi từ chỉ xuất hiện đúng 1 lần là <UNK> để mô hình học cách
         xử lý từ lạ.
         """

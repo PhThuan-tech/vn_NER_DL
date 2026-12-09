@@ -12,7 +12,7 @@ Luồng dữ liệu cho một batch (B câu, T từ mỗi câu, L ký tự mỗi
 
 Vì sao cần nhánh ký tự? Từ lạ (không có trong từ điển) không có embedding hữu ích, nhưng các ký tự của nó
 vẫn nói lên nhiều điều: viết hoa chữ đầu (tên riêng), toàn chữ số (mã bệnh nhân, tuổi), dạng "27/7" (ngày)...
-EDA: 7,7% token thuộc thực thể ở tập test là từ lạ.
+Ở tập test, 7,7% token thuộc thực thể là từ lạ nếu tính trên từ gốc (EDA), và 4,9% sau khi chuẩn hoá.
 
 Về padding: PyTorch có `pack_padded_sequence` để LSTM không chạy trên ô đệm (nhanh hơn và kết quả đúng hơn:
 trạng thái cuối của một từ là ký tự cuối THẬT, không phải ô đệm).

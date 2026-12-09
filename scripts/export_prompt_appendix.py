@@ -37,6 +37,11 @@ def tex_escape(text: str) -> str:
     return "".join(out)
 
 
+def tex_lines(text: str) -> str:
+    """Giữ nguyên các lần xuống dòng (dòng trống cần hộp rỗng, nếu không LaTeX báo "There's no line here to end")."""
+    return "\\\\\n".join(row or "\\mbox{}" for row in tex_escape(text).split("\n"))
+
+
 def main() -> None:
     meta = json.loads(META.read_text(encoding="utf-8"))
     if meta["prompt_version"] != PROMPT_VERSION:
@@ -44,7 +49,7 @@ def main() -> None:
     train = load_split("train", "word")
     examples = [train[i] for i in meta["fewshot_indices"]]
     system = build_system_prompt()
-    user = build_user_prompt(["<câu cần gán nhãn>"], examples[:1])    # chỉ để lấy định dạng một ví dụ mẫu
+    user = build_user_prompt(["<câu cần gán nhãn>"], examples)    # lấy phần ví dụ mẫu đúng như đã gửi cho mô hình
     shown = user.split("Bây giờ hãy làm với câu sau.")[0].strip()
 
     parts = [
@@ -54,12 +59,12 @@ def main() -> None:
         "",
         "\\paragraph{Chỉ dẫn hệ thống (dùng cho cả $k=0$ và $k=5$).}",
         "{\\footnotesize\\begin{quote}\\raggedright",
-        tex_escape(system).replace("\n", "\\\\\n"),
+        tex_lines(system),
         "\\end{quote}}",
         "",
-        "\\paragraph{Định dạng ví dụ mẫu ($k=5$ thêm 5 ví dụ như sau trước câu cần gán nhãn; ví dụ đầu tiên):}",
+        "\\paragraph{Năm ví dụ mẫu (chỉ dùng khi $k=5$, đặt trước câu cần gán nhãn).}",
         "{\\footnotesize\\begin{quote}\\raggedright",
-        tex_escape(shown).replace("\n", "\\\\\n"),
+        tex_lines(shown),
         "\\end{quote}}",
     ]
     OUT.write_text("\n".join(parts) + "\n", encoding="utf-8")

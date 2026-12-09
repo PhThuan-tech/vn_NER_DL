@@ -115,8 +115,11 @@ def call_with_retry(call: Callable[[], CallResult], limiter: RateLimiter, *, max
 # Đếm số lượt theo "ngày hạn mức"
 # ======================================================================================
 def _quota_tz():
-    """Múi giờ của ngày hạn mức. Tôi nhớ hạn mức ngày được đặt lại lúc nửa đêm giờ Thái Bình Dương (cần bạn xác nhận
-    trên AI Studio); nếu máy không có cơ sở dữ liệu múi giờ thì dùng UTC-8 cố định."""
+    """Múi giờ dùng để xác định "ngày hạn mức" của API.
+
+    Theo tài liệu giới hạn tốc độ của Gemini API, hạn mức số lượt mỗi ngày đặt lại lúc nửa đêm giờ Thái Bình Dương.
+    Nếu máy không có cơ sở dữ liệu múi giờ thì dùng UTC-8 cố định (lệch một giờ vào mùa hè).
+    """
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo("America/Los_Angeles")

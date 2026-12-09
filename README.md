@@ -68,7 +68,7 @@ Notebook [notebooks/EDA_phoner_covid19.ipynb](notebooks/EDA_phoner_covid19.ipynb
 
 - Cần tải dữ liệu trước (`python scripts/download_data.py`) và cài `requirements.txt` (có `pandas`, `matplotlib`, `ipykernel`).
 - Mở bằng VSCode, chọn kernel là `.venv`, rồi **Run All**. Đổi `LEVEL = "word" | "syllable"` ở ô cấu hình để phân tích mức token khác.
-- Notebook được commit **không kèm output** để diff gọn; hình lưu ra `reports/figures/` khi đặt `SAVE_FIG = True`.
+- Hình lưu ra `reports/figures/` khi đặt `SAVE_FIG = True`.
 
 ## Code dùng chung (`src/common/`)
 
@@ -105,8 +105,6 @@ wandb.log(flatten_metrics(result, prefix="val")) # tên khoá phẳng để log 
 | So sánh mức từ và mức âm tiết | `python scripts/compare_word_syllable.py` |
 | Hình (thêm `--paper` cho hình trong báo cáo) | `python scripts/make_figures.py fetch` rồi `plot` |
 
-Báo cáo cuối: [paper/](paper/) (mẫu ACL, tiếng Việt, biên dịch bằng LuaLaTeX). Việc cần làm: [docs/CHECKLIST.md](docs/CHECKLIST.md).
-
 ## Kiểm thử
 
 ```bash
@@ -129,7 +127,7 @@ python -m src.bilstm_crf.train --pretrained-emb data/embeddings/word2vec_vi_word
 
 Chạy cả lưới thí nghiệm (nhiều cấu hình, nhiều seed) bằng `scripts/run_bilstm_grid.ps1` (thêm `-DryRun` để chỉ in lệnh, xem hướng dẫn ở đầu file). Chấm test một lần từ checkpoint đã lưu: `python -m src.bilstm_crf.evaluate --run <tên_run> --split test`.
 
-Mỗi lần chạy mức từ mất khoảng 4-5 phút trên GPU. Tải PhoW2V (vào `data/embeddings/`, không cần giải nén; cần Git Bash): `bash scripts/download_phow2v.sh` (hoặc thêm `word` / `syllable` để tải một bản). Chi tiết cách ghép từ điển: [src/bilstm_crf/embeddings.py](src/bilstm_crf/embeddings.py).
+Mỗi lần chạy mức từ mất khoảng 8–9 phút trên RTX 4060 Laptop. Tải PhoW2V (vào `data/embeddings/`, không cần giải nén; cần Git Bash): `bash scripts/download_phow2v.sh` (hoặc thêm `word` / `syllable` để tải một bản). Chi tiết cách ghép từ điển: [src/bilstm_crf/embeddings.py](src/bilstm_crf/embeddings.py).
 
 Checkpoint lưu ở `checkpoints/`, dự đoán ở `results/predictions/` (cả hai bị gitignore).
 
@@ -156,16 +154,30 @@ python -m src.pretrained.evaluate --wandb --device cuda --seeds 42 43 44
 Đối với XLM-R syllable-level, chỉ định model và các seed đã train (batch đánh giá 2 để giảm VRAM):
 
 ```bash
-python -m src.pretrained.evaluate --model xlmr --wandb --device cuda --eval-batch-size 2 --seeds 42 43
+python -m src.pretrained.evaluate --model xlmr --wandb --device cuda --eval-batch-size 2 --seeds 43
 ```
 
 Hai lệnh chỉ chạy inference test, lưu dự đoán trong `results/predictions/` và metric trong `results/evaluations/`. Nếu đầu ra test của bất kỳ seed nào đã tồn tại, lệnh sẽ dừng để tránh chấm lặp hoặc ghi đè. Có thể bỏ `--seeds` để tự tìm các checkpoint sẵn có của model được chọn.
 
-XLM-R và LLM: đang cập nhật.
+**XLM-R mức âm tiết** (huấn luyện):
+
+```bash
+python -m src.pretrained.train --model-name xlm-roberta-base --level syllable --batch-size 4 --eval-batch-size 8 --seed 43
+```
+
+**LLM few-shot (Gemini)**: điền `GEMINI_API_KEY` và `GEMINI_MODEL` vào `.env`, rồi chạy:
+
+```bash
+python -m src.llm.run --split dev --n 40 --k 5   # thử prompt trên val
+python -m src.llm.run --split test --k 5         # 500 câu test cố định, 5 ví dụ
+python -m src.llm.run --split test --k 0         # 500 câu test cố định, không ví dụ
+```
+
+Kết quả được ghi sau từng câu, nên khi hết hạn mức ngày chỉ cần chạy lại cùng lệnh để tiếp tục từ chỗ dừng.
 
 ## Đánh giá
 
-F1 mức thực thể qua `src/common/metrics.py` (micro, macro, theo từng loại). Chọn checkpoint theo val micro-F1; chỉ chấm test một lần ở cuối (`--eval-test`). Phần còn lại đang cập nhật.
+F1 mức thực thể (`src/common/metrics.py`): micro, macro và theo từng loại; một thực thể đúng khi trùng cả ranh giới và loại. Epoch được chọn theo val micro-F1; test chỉ chấm một lần cho mỗi lần chạy (BiLSTM-CRF và PhoBERT/XLM-R: `--eval-test` hoặc script `evaluate`).
 
 ## Demo cục bộ
 
@@ -189,23 +201,22 @@ python scripts/demo.py               # mở http://127.0.0.1:7860
 
 ```
 .
-├── configs/        # cấu hình thí nghiệm; labels.json = danh sách nhãn dùng chung
+├── configs/        # labels.json (danh sách nhãn), test_subset_500.json (500 câu test cố định)
 ├── data/           # dữ liệu (không commit)
-├── docs/           # tài liệu nhóm (CONTRIBUTING.md, CHECKLIST.md)
-├── scripts/        # tải dữ liệu (.py / .sh), sinh labels.json, smoke test W&B
+├── scripts/        # tải dữ liệu, lưới thí nghiệm, phân tích, vẽ hình, demo
 ├── src/
 │   ├── bilstm_crf/ # BiLSTM-CRF
 │   ├── pretrained/ # PhoBERT / XLM-R
 │   ├── llm/        # few-shot LLM
-│   └── common/     # code dùng chung: đọc dữ liệu BIO (data.py), metric F1 (metrics.py)
-├── tests/          # test cho src/common (pytest)
-├── notebooks/      # EDA và các notebook thử nghiệm
-├── paper/          # báo cáo cuối (ACL, LaTeX)
-├── reports/        # bảng và hình sinh ra (gitignore)
-├── conftest.py     # để pytest import được `src` (không xoá)
-└── logs/           # log cục bộ (gitignore)
+│   ├── demo/       # ứng dụng demo
+│   └── common/     # code dùng chung: dữ liệu, metric, chấm điểm, phân tích lỗi
+├── tests/          # kiểm thử (pytest)
+├── notebooks/      # EDA và notebook thử nghiệm
+└── conftest.py     # để pytest import được `src` (không xoá)
 ```
+
+Các thư mục `results/`, `reports/`, `checkpoints/` và `logs/` được sinh ra khi chạy và không commit.
 
 ## Quy ước làm việc nhóm
 
-Xem [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Tóm tắt: mỗi người một branch riêng, commit nhỏ và thường xuyên, merge vào `main` qua Pull Request. Không commit dữ liệu, trọng số mô hình hay API key.
+Mỗi người làm trên một branch riêng, commit nhỏ và thường xuyên, merge vào `main` qua Pull Request. Không commit dữ liệu, trọng số mô hình hay API key.

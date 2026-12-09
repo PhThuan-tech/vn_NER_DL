@@ -1,4 +1,4 @@
-"""Test giai đoạn 2: CRF tự cài đặt phải cho kết quả giống thư viện torchcrf.  Chạy: python -m pytest -q
+"""Kiểm thử lớp CRF: CRF tự cài đặt phải cho kết quả giống thư viện torchcrf.  Chạy: python -m pytest -q
 
 Cách kiểm tra: tạo hai CRF với CÙNG tham số (start, end, transitions), cho cùng emissions/tags/mask ngẫu nhiên,
 rồi so loss (NLL) và đường đi Viterbi. Ngoài ra kiểm tra thêm bằng cách liệt kê MỌI chuỗi nhãn (vét cạn)

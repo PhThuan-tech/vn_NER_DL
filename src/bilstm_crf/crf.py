@@ -10,7 +10,7 @@ CRF thêm ma trận chuyển nhãn A: A[i, j] = điểm khi nhãn i đứng NGAY
     s(x, y) = start[y_1] + sum_{i=1..n} P[i, y_i] + sum_{i=2..n} A[y_{i-1}, y_i] + end[y_n]
 
   P[i, k] = emission (từ BiLSTM);  A = transitions;  start/end = điểm khi chuỗi bắt đầu/kết thúc bằng
-  nhãn đó (chuẩn của CRF; nếu bỏ start/end thì công thức trùng với công thức trong proposal).
+  nhãn đó (chuẩn của CRF; nếu bỏ start/end thì chỉ còn điểm phát xạ và điểm chuyển nhãn).
 
 Xác suất của chuỗi y:   p(y | x) = exp(s(x, y)) / Z(x),   Z(x) = sum_{mọi chuỗi y'} exp(s(x, y')).
 

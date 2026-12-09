@@ -1,4 +1,4 @@
-"""Test giai đoạn 1 của BiLSTM-CRF: từ điển và Dataset.  Chạy: python -m pytest -q"""
+"""Kiểm thử BiLSTM-CRF: từ điển và Dataset.  Chạy: python -m pytest -q"""
 import random
 
 import pytest

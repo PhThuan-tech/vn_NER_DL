@@ -1,4 +1,4 @@
-"""Bằng chứng số cho phần phân tích lỗi (việc 44): nhãn trong tập train có nhất quán không, mô hình sai ở chuỗi nào.
+"""Bằng chứng số cho phần phân tích lỗi: nhãn trong tập train có nhất quán không, mô hình sai ở chuỗi nào.
 
 Chạy từ THƯ MỤC GỐC repo (cần file dự đoán test của bilstm-crf-word, llm-k5-word, llm-k0-word):
 

@@ -1,4 +1,4 @@
-"""Test giai đoạn 3: mô hình BiLSTM-CRF.  Chạy: python -m pytest -q"""
+"""Kiểm thử mô hình BiLSTM-CRF.  Chạy: python -m pytest -q"""
 import random
 
 import pytest

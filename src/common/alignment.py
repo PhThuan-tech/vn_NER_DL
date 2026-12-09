@@ -1,8 +1,8 @@
 """Đổi nhãn BIO giữa mức TỪ (word) và mức ÂM TIẾT (syllable) của PhoNER_COVID19.
 
-Vì sao cần: Mục 3(c) của proposal huấn luyện mỗi mô hình trên cả hai phiên bản dữ liệu, rồi
-chấm trên CÙNG một đơn vị (âm tiết) để so sánh công bằng. Mô hình mức từ dự đoán nhãn cho từ
-(ví dụ "bệnh_viện" -> B-LOCATION), ta phải "bung" ra thành nhãn cho từng âm tiết:
+Vì sao cần: để so sánh mức từ với mức âm tiết công bằng, dự đoán của mô hình mức từ phải được
+chấm trên CÙNG đơn vị (âm tiết). Mô hình mức từ dự đoán nhãn cho từ (ví dụ "bệnh_viện" -> B-LOCATION),
+ta phải "bung" ra thành nhãn cho từng âm tiết:
 
     bệnh_viện  B-LOCATION   ->   bệnh  B-LOCATION
                                  viện  I-LOCATION

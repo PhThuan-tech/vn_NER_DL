@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))      # để import src.* khi chạy bằng đường dẫn file (xem CONTRIBUTING.md)
+sys.path.insert(0, str(ROOT))      # để import src.* khi chạy bằng đường dẫn file
 
 import numpy as np                  # noqa: E402
 

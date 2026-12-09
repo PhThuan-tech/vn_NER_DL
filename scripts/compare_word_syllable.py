@@ -1,4 +1,4 @@
-"""So sánh BiLSTM-CRF mức từ với mức âm tiết trên CÙNG đơn vị (việc 41, đầu ra 4).
+"""So sánh BiLSTM-CRF mức từ với mức âm tiết trên CÙNG đơn vị.
 
 Chạy từ THƯ MỤC GỐC repo (cần file dự đoán val/test của bilstm-crf-word và bilstm-crf-syllable, và `results/figures_data/wandb_runs.json`
 nếu muốn bảng chi phí; chạy `python scripts/make_figures.py fetch` trước):

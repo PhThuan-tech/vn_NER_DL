@@ -1,6 +1,6 @@
 """Sinh configs/test_subset_500.json: 500 câu test được chọn ngẫu nhiên nhưng CỐ ĐỊNH.
 
-Mục đích (proposal, Mục 3(c)): LLM few-shot chỉ chạy trên 500 câu test vì chi phí, còn các mô hình
+Mục đích: LLM few-shot chỉ chạy trên 500 câu test vì chi phí, còn các mô hình
 fine-tune được chấm lại trên đúng 500 câu đó để so sánh công bằng. File lưu CHỈ SỐ câu nên cả nhóm
 dùng chung một tập con, không phụ thuộc vào phiên bản Python hay máy chạy.
 
